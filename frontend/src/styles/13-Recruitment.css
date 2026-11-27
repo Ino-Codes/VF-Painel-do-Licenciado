@@ -270,6 +270,8 @@
 
 .page-filters {
   display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
   gap: 15px;
   padding: 0 20px;
   margin-bottom: 20px;
@@ -316,6 +318,66 @@
 .filter-group .form-select {
   width: 100%;
   box-sizing: border-box;
+  /* .form-input/.form-select têm flex: 1 (7-AdminPages.css). Aqui o grupo
+     é uma coluna: com o flex, o campo esticava na vertical. */
+  flex: none;
+  min-height: 42px;
+}
+
+/* Botão "Filtros" (FiltrosDaPagina.tsx): só existe no celular. */
+.filtros-alternar {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.filtros-alternar[aria-expanded="true"] {
+  border-color: var(--brand-gold);
+}
+
+.filtros-contagem {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--brand-gold);
+  color: var(--text-white);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.filtros-seta {
+  transition: transform 0.2s ease;
+}
+
+.filtros-alternar[aria-expanded="true"] .filtros-seta {
+  transform: rotate(180deg);
+}
+
+.filtros-limpar {
+  align-self: flex-end;
+  min-height: 42px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--brand-gold-text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
 }
 
 /* --- STAGES MODAL --- */
@@ -371,13 +433,51 @@
     align-items: stretch;
   }
 
+  /* Filtros empilhados, um por linha, na altura normal de um campo. */
   .page-filters {
-    flex-direction: column;
-    gap: 10px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: end;
+    gap: 12px;
+    padding: 0;
   }
 
   .filter-group {
     max-width: none;
+  }
+
+  .filter-group .form-input,
+  .filter-group .form-select {
+    min-height: 44px;
+  }
+
+  /* Recolhível: a busca e o botão "Filtros" dividem a primeira linha; os
+     demais filtros abrem abaixo, ocupando a largura toda. */
+  .page-filters--recolhivel {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .page-filters--recolhivel .filtros-alternar {
+    display: inline-flex;
+    order: 1;
+  }
+
+  .page-filters--recolhivel .filter-group--recolhe {
+    order: 2;
+    grid-column: 1 / -1;
+  }
+
+  .page-filters--recolhivel:not(.page-filters--aberto) .filter-group--recolhe {
+    display: none;
+  }
+
+  .page-filters--aberto .filter-group--recolhe {
+    animation: filtrosAbrem 0.2s ease-out;
+  }
+
+  .filtros-limpar {
+    justify-self: start;
+    min-height: 36px;
   }
 
   .candidate-info-header {
@@ -437,4 +537,22 @@
 /* --- INTERVIEWS CALENDAR --- */
 .interview-calendar {
   margin-top: 20px;
+}
+
+/* Filtros recolhíveis abrindo no celular (FiltrosDaPagina.tsx). */
+@keyframes filtrosAbrem {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-filters--aberto .filter-group--recolhe {
+    animation: none;
+  }
 }

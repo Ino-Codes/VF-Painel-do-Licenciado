@@ -32,6 +32,7 @@ import {
   tipoInfo,
 } from "../../components/tickets/ticketTypes.ts";
 import { saidaAnimada } from "../../utils/animacao.ts";
+import FiltrosDaPagina from "../../components/ui/FiltrosDaPagina.tsx";
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -473,9 +474,17 @@ const TicketKanbanPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Filtros */}
-          <div className="page-filters">
-            <div className="filter-group">
+          {/* Filtros. No celular, só a busca por título fica à vista; os
+              outros abrem pelo botão "Filtros". */}
+          <FiltrosDaPagina
+            ativos={[selectedTenant, selectedType, requesterInput.trim()].filter(Boolean).length}
+            onLimpar={() => {
+              setSelectedTenant("");
+              setSelectedType("");
+              setRequesterInput("");
+            }}
+          >
+            <div className="filter-group filter-group--recolhe">
               <label className="filter-label" htmlFor="filtro-sistema">
                 Tipo de Sistema
               </label>
@@ -493,7 +502,7 @@ const TicketKanbanPage: React.FC = () => {
                 ))}
               </select>
             </div>
-            <div className="filter-group">
+            <div className="filter-group filter-group--recolhe">
               <label className="filter-label" htmlFor="filtro-tipo">
                 Tipo de Chamado
               </label>
@@ -519,7 +528,7 @@ const TicketKanbanPage: React.FC = () => {
                 </optgroup>
               </select>
             </div>
-            <div className="filter-group">
+            <div className="filter-group filter-group--recolhe">
               <label className="filter-label" htmlFor="filtro-solicitante">
                 Solicitante
               </label>
@@ -545,7 +554,7 @@ const TicketKanbanPage: React.FC = () => {
                 onChange={(e) => setTitleInput(e.target.value)}
               />
             </div>
-          </div>
+          </FiltrosDaPagina>
 
           {/* Board */}
           <div className="hd-kanban-container">

@@ -51,6 +51,15 @@
   --brand-gold-on-dark: #d9bf8a; /* dourado legível sobre o preto da marca */
   --brand-gold-soft: #f3ede2; /* fundo tonal dourado (selos, ícones, item ativo) */
   --brand-gold-text: #6e5527; /* texto dourado sobre --brand-gold-soft */
+
+  /* Cor do ícone de cada tipo de arquivo (Central de Documentos, Arquivos). */
+  --arquivo-pdf: #c0392b;
+  --arquivo-word: #2b579a;
+  --arquivo-excel: #1e7145;
+  --arquivo-ppt: #c43e1c;
+  --arquivo-imagem: #8e44ad;
+  --arquivo-zip: #7a6337;
+  --arquivo-video: #0e7490;
   --glass-surface: linear-gradient(127deg, #ffffff, #f6f6f8);
   /* Versão chapada da superfície (o meio do gradiente acima). Um gradiente é
      pintado no box de cada elemento, então cards de larguras diferentes lado a
@@ -145,6 +154,14 @@ body.dark-theme {
   --brand-gold-on-dark: #d9bf8a;
   --brand-gold-soft: rgba(138, 108, 53, 0.22);
   --brand-gold-text: #d9bf8a;
+
+  --arquivo-pdf: #ef7a6c;
+  --arquivo-word: #7aa7ea;
+  --arquivo-excel: #5fc28d;
+  --arquivo-ppt: #f08c6c;
+  --arquivo-imagem: #c39be0;
+  --arquivo-zip: #d9bf8a;
+  --arquivo-video: #5cc6dd;
   --glass-surface: linear-gradient(
     127deg,
     rgba(255, 255, 255, 0.055),

@@ -1,0 +1,42 @@
+{{!--
+  E-mail "Seu código de acesso" — verificação em duas etapas do Painel V-CORP.
+  Cópia em Handlebars do HTML montado em backend/routes/auth.js
+  (buildTwoFactorEmailHtml), enviado pelo Resend a cada login.
+
+  Assunto: Seu código de acesso - Painel V-CORP
+  Remetente: Painel V-CORP <EMAIL_FROM>
+
+  Variáveis:
+    nome      Nome do usuário. Vazio → "usuário". {{ }} já escapa o HTML.
+    codigo    Código de 6 dígitos.
+    validade  Texto da validade. Hoje: "2 minutos" (TWO_FACTOR_TTL_MS).
+    ano       Ano corrente, para o rodapé.
+--}}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="utf-8" /></head>
+<body style="margin:0;padding:0;background-color:#f4f4f4;font-family:'Segoe UI',Arial,sans-serif;">
+  <table width="100%" border="0" cellspacing="0" cellpadding="0">
+    <tr><td align="center" style="padding:20px 0;">
+      <table width="600" border="0" cellspacing="0" cellpadding="0" style="background:#ffffff;border-radius:8px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,0.1);">
+        <tr><td align="center" style="background:#111217;padding:20px 0;">
+          <img src="https://res.cloudinary.com/dsgbgrll5/image/upload/v1782936553/textobranco_zxw32o.png" alt="V-CORP" style="width:200px;height:auto;">
+        </td></tr>
+        <tr><td style="padding:30px 40px;color:#2D2C2B;font-size:16px;line-height:1.6;">
+          <h2 style="font-size:22px;color:#0D0D0D;margin-top:0;">Seu código de acesso</h2>
+          <p>Olá, {{#if nome}}{{nome}}{{else}}usuário{{/if}},</p>
+          <p>Use o código abaixo para concluir o seu login no Painel V-CORP:</p>
+          <div style="margin:28px 0;text-align:center;">
+            <span style="display:inline-block;font-size:34px;font-weight:700;letter-spacing:10px;color:#111217;background:#f8f9fa;border:1px solid #e0e0e0;border-radius:8px;padding:14px 24px;">{{codigo}}</span>
+          </div>
+          <p style="font-size:14px;color:#6c757d;">Este código é válido por <strong>{{validade}}</strong>. Se você não tentou fazer login, ignore este e-mail — sua conta continua segura.</p>
+        </td></tr>
+        <tr><td align="center" style="background:#f8f9fa;padding:20px;font-size:12px;color:#6c757d;">
+          <p>V-CORP Soluções Corporativas © {{ano}}</p>
+          <p>Esta é uma mensagem automática. Por favor, não responda a este e-mail.</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>

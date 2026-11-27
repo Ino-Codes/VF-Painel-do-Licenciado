@@ -56,7 +56,9 @@ module.exports = function (pool, cloudinary, upload) {
       const whereString =
         whereClauses.length > 0 ? `WHERE ${whereClauses.join(" AND ")}` : "";
       const countSql = `SELECT COUNT(*) FROM faq ${whereString}`;
-      const faqSql = `SELECT * FROM faq ${whereString} ORDER BY category, question ASC LIMIT $${
+      // company_slug: o formulário de edição abre com a empresa da pergunta.
+      const faqSql = `SELECT faq.*, (SELECT c.slug FROM companies c WHERE c.id = faq.company_id) AS company_slug
+        FROM faq ${whereString} ORDER BY category, question ASC LIMIT $${
         params.length + 1
       } OFFSET $${params.length + 2}`;
 
@@ -206,6 +208,42 @@ module.exports = function (pool, cloudinary, upload) {
       } catch (err) {
         console.error("Erro ao criar FAQ:", err);
         res.status(500).json({ error: "Erro ao criar FAQ." });
+      }
+    }
+  );
+
+  // Edita o texto, a categoria e a empresa de uma pergunta. O anexo fica
+  // como está (trocar anexo continua sendo excluir e criar de novo).
+  router.put(
+    "/admin/:id",
+    isLoggedIn,
+    checkPermission("faq.manage"),
+    async (req, res) => {
+      const { id } = req.params;
+      const category = typeof req.body?.category === "string" ? req.body.category.trim() : "";
+      const question = typeof req.body?.question === "string" ? req.body.question.trim() : "";
+      const answer = typeof req.body?.answer === "string" ? req.body.answer.trim() : "";
+      if (!category || !question || !answer) {
+        return res.status(400).json({ error: "Categoria, pergunta e resposta são obrigatórias." });
+      }
+      try {
+        // Empresa: só muda se vier uma válida.
+        const companyId = await getCompanyId(req.body?.company);
+        const result = await pool.query(
+          `UPDATE faq
+              SET category = $1, question = $2, answer = $3,
+                  company_id = COALESCE($4, company_id)
+            WHERE id = $5
+          RETURNING *`,
+          [category, question, answer, companyId, id]
+        );
+        if (result.rowCount === 0) {
+          return res.status(404).json({ error: "Pergunta não encontrada." });
+        }
+        res.json(result.rows[0]);
+      } catch (err) {
+        console.error("Erro ao editar FAQ:", err);
+        res.status(500).json({ error: "Erro ao editar FAQ." });
       }
     }
   );

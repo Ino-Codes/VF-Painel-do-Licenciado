@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useAuth } from "../../context/AuthContext.tsx";
 import api from "../../api.ts";
 import Menu from "../../components/layout/Menu.tsx";
@@ -6,19 +6,40 @@ import Footer from "../../components/layout/Footer.tsx";
 import ContentFileModal, {
   ContentFileData,
 } from "../../components/forms/ContentFileModal.tsx";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import ConfirmationModal from "../../components/ui/ConfirmationModal.tsx";
 import EmptyState from "../../components/ui/EmptyState.tsx";
 import CompanyFilter from "../../components/ui/CompanyFilter.tsx";
 import { IconKey } from "../../utils/assets.ts";
-import { FiEdit, FiTrash2, FiDownload } from "react-icons/fi";
+import { IconType } from "react-icons";
+import {
+  FiEdit2,
+  FiTrash2,
+  FiDownload,
+  FiSearch,
+  FiX,
+  FiFolder,
+  FiChevronRight,
+  FiPlus,
+} from "react-icons/fi";
+import {
+  FaFileAlt,
+  FaFileArchive,
+  FaFileExcel,
+  FaFileImage,
+  FaFilePdf,
+  FaFilePowerpoint,
+  FaFileVideo,
+  FaFileWord,
+} from "react-icons/fa";
 import LoadingSpinner from "../../components/ui/LoadingSpinner.tsx";
 
 interface FileData {
   id: number;
   originalname: string;
   filename: string;
+  blob_name?: string | null;
   category: string;
   folder?: string;
   uploaded_at: string;
@@ -38,8 +59,69 @@ interface ContentLibraryProps {
   emptyMessage: string;
 }
 
-// Página unificada de biblioteca de arquivos (antes Documentos + Arquivos,
-// praticamente idênticas). Parametrizada por `resource` e textos.
+// ─── Tipo do arquivo ──────────────────────────────────────────────────────────
+
+interface TipoArquivo {
+  rotulo: string;
+  Icone: IconType;
+  /** Sufixo da classe de cor (biblioteca-arquivo-icone--pdf…). */
+  cor: string;
+}
+
+const TIPOS: Record<string, TipoArquivo> = {
+  pdf: { rotulo: "PDF", Icone: FaFilePdf, cor: "pdf" },
+  doc: { rotulo: "Word", Icone: FaFileWord, cor: "word" },
+  docx: { rotulo: "Word", Icone: FaFileWord, cor: "word" },
+  odt: { rotulo: "Texto", Icone: FaFileWord, cor: "word" },
+  xls: { rotulo: "Excel", Icone: FaFileExcel, cor: "excel" },
+  xlsx: { rotulo: "Excel", Icone: FaFileExcel, cor: "excel" },
+  csv: { rotulo: "CSV", Icone: FaFileExcel, cor: "excel" },
+  ppt: { rotulo: "PowerPoint", Icone: FaFilePowerpoint, cor: "ppt" },
+  pptx: { rotulo: "PowerPoint", Icone: FaFilePowerpoint, cor: "ppt" },
+  png: { rotulo: "Imagem", Icone: FaFileImage, cor: "imagem" },
+  jpg: { rotulo: "Imagem", Icone: FaFileImage, cor: "imagem" },
+  jpeg: { rotulo: "Imagem", Icone: FaFileImage, cor: "imagem" },
+  webp: { rotulo: "Imagem", Icone: FaFileImage, cor: "imagem" },
+  gif: { rotulo: "Imagem", Icone: FaFileImage, cor: "imagem" },
+  svg: { rotulo: "Imagem", Icone: FaFileImage, cor: "imagem" },
+  zip: { rotulo: "ZIP", Icone: FaFileArchive, cor: "zip" },
+  rar: { rotulo: "RAR", Icone: FaFileArchive, cor: "zip" },
+  "7z": { rotulo: "7Z", Icone: FaFileArchive, cor: "zip" },
+  mp4: { rotulo: "Vídeo", Icone: FaFileVideo, cor: "video" },
+  mov: { rotulo: "Vídeo", Icone: FaFileVideo, cor: "video" },
+};
+
+const OUTRO: TipoArquivo = { rotulo: "Arquivo", Icone: FaFileAlt, cor: "outro" };
+
+/** O nome exibido pode não ter extensão; o nome no armazenamento costuma ter. */
+const tipoDoArquivo = (f: FileData): TipoArquivo => {
+  for (const nome of [f.originalname, f.blob_name, f.filename]) {
+    const ext = (nome || "").split("?")[0].match(/\.([a-z0-9]{2,5})$/i)?.[1]?.toLowerCase();
+    if (ext && TIPOS[ext]) return TIPOS[ext];
+  }
+  return OUTRO;
+};
+
+const dataBR = (iso: string) =>
+  iso ? new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" }) : "";
+
+const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
+
+// "Geral" primeiro; as demais pastas em ordem alfabética.
+const ordenarPastas = (nomes: string[]) =>
+  [...nomes].sort((a, b) => {
+    if (a === "Geral") return -1;
+    if (b === "Geral") return 1;
+    return a.localeCompare(b, "pt-BR");
+  });
+
+// ─── Página ───────────────────────────────────────────────────────────────────
+
+// Biblioteca de arquivos (Central de Documentos e Arquivos). Funciona como um
+// explorador: categoria (abas) → pastas (cartões com a quantidade) → arquivos.
+// A busca filtra enquanto se digita e procura em todas as categorias.
+// Categoria e pasta ficam na URL: o "voltar" do navegador sai da pasta e dá
+// para mandar o link de uma pasta para alguém.
 const ContentLibrary: React.FC<ContentLibraryProps> = ({
   resource,
   title,
@@ -50,30 +132,42 @@ const ContentLibrary: React.FC<ContentLibraryProps> = ({
 }) => {
   const { user, loading, hasPermission } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [company, setCompany] = useState<string>("all");
 
+  const [categories, setCategories] = useState<string[] | null>(null);
   const [groupedFiles, setGroupedFiles] = useState<GroupedFiles>({});
-  const [categories, setCategories] = useState<string[]>([]);
-  const [category, setCategory] = useState<string>("");
-  const [activeFolder, setActiveFolder] = useState<string | null>(null);
+  const [carregando, setCarregando] = useState(true);
+
+  // Busca: o digitado e o aplicado (com atraso, para não buscar a cada tecla).
+  const [buscaInput, setBuscaInput] = useState("");
+  const [busca, setBusca] = useState("");
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingFile, setEditingFile] = useState<ContentFileData | null>(null);
 
-  const [searchTerm, setSearchTerm] = useState("");
-  const [searchQuery, setSearchQuery] = useState("");
-
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
-  const [fileToDelete, setFileToDelete] = useState<number | null>(null);
+  const [fileToDelete, setFileToDelete] = useState<FileData | null>(null);
 
   const canManage = hasPermission(manageKey);
+
+  // Categoria e pasta vêm da URL; categoria inexistente cai na primeira.
+  const categoriaPedida = searchParams.get("categoria") || "";
+  const pastaPedida = searchParams.get("pasta");
+  const category =
+    categories && categories.includes(categoriaPedida) ? categoriaPedida : categories?.[0] || "";
 
   useEffect(() => {
     if (!loading && !user) {
       navigate("/");
     }
   }, [user, loading, navigate]);
+
+  useEffect(() => {
+    const t = setTimeout(() => setBusca(buscaInput.trim()), 300);
+    return () => clearTimeout(t);
+  }, [buscaInput]);
 
   const fetchCategories = useCallback(async () => {
     if (!user) return;
@@ -82,40 +176,28 @@ const ContentLibrary: React.FC<ContentLibraryProps> = ({
         params: { company },
       });
       setCategories(res.data);
-
-      // Update funcional para não depender de `category` (senão trocar de aba
-      // refaz a busca de categorias no servidor sem necessidade).
-      setCategory((prev) => {
-        if (res.data.length === 0) return "";
-        return prev && res.data.includes(prev) ? prev : res.data[0];
-      });
     } catch (err) {
+      setCategories([]);
       toast.error("Erro ao buscar categorias.");
     }
   }, [user, company, resource]);
 
+  // Só a resposta da última busca vale (troca rápida de aba ou digitação).
+  const pedidoAtual = useRef(0);
+
   const fetchFiles = useCallback(async () => {
-    if (!user || (!category && !searchQuery)) {
+    const pedido = ++pedidoAtual.current;
+    if (!user || (!category && !busca)) {
       setGroupedFiles({});
+      setCarregando(false);
       return;
     }
-
+    setCarregando(true);
     try {
-      const params: {
-        category: string;
-        company: string;
-        _t: number;
-        search?: string;
-      } = {
-        category,
-        company,
-        _t: new Date().getTime(), // Evita cache
-      };
-
-      if (searchQuery) {
-        params.search = searchQuery;
-      }
-
+      // Com busca, procura em todas as categorias da empresa.
+      const params: Record<string, string | number> = busca
+        ? { company, search: busca, _t: Date.now() }
+        : { company, category, _t: Date.now() };
       const res = await api.get(`/api/${resource}`, {
         params,
         headers: {
@@ -124,24 +206,48 @@ const ContentLibrary: React.FC<ContentLibraryProps> = ({
           Expires: "0",
         },
       });
-      setGroupedFiles(res.data);
+      if (pedido === pedidoAtual.current) setGroupedFiles(res.data);
     } catch (err) {
-      toast.error("Erro ao buscar arquivos.");
+      if (pedido === pedidoAtual.current) toast.error("Erro ao buscar arquivos.");
+    } finally {
+      if (pedido === pedidoAtual.current) setCarregando(false);
     }
-  }, [user, category, searchQuery, company, resource]);
+  }, [user, category, busca, company, resource]);
 
   useEffect(() => {
-    if (user) {
-      fetchCategories();
-    }
+    if (user) fetchCategories();
   }, [user, fetchCategories]);
 
   useEffect(() => {
-    fetchFiles();
-  }, [fetchFiles]);
+    if (categories !== null) fetchFiles();
+  }, [categories, fetchFiles]);
+
+  // ─── Navegação ──────────────────────────────────────────────────────────────
+
+  const abrirCategoria = (cat: string) => {
+    setBuscaInput("");
+    setBusca("");
+    setSearchParams({ categoria: cat }, { replace: true });
+  };
+
+  const abrirPasta = (pasta: string) => setSearchParams({ categoria: category, pasta });
+
+  const sairDaPasta = () => setSearchParams({ categoria: category });
+
+  const trocarEmpresa = (valor: string) => {
+    setCompany(valor);
+    setSearchParams({}, { replace: true });
+  };
+
+  const limparBusca = () => {
+    setBuscaInput("");
+    setBusca("");
+  };
+
+  // ─── Ações ──────────────────────────────────────────────────────────────────
 
   const handleDownload = async (fileId: number, originalname: string) => {
-    toast.loading("Iniciando download...");
+    const aviso = toast.loading("Preparando o download...");
     try {
       const response = await api.get(`/api/${resource}/download/${fileId}`);
       const { downloadUrl } = response.data;
@@ -155,37 +261,29 @@ const ContentLibrary: React.FC<ContentLibraryProps> = ({
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
-        toast.dismiss();
-        toast.success("Download iniciado!");
+        toast.success("Download iniciado!", { id: aviso });
       } else {
-        toast.dismiss();
+        toast.dismiss(aviso);
         window.open(downloadUrl, "_blank");
       }
     } catch (err) {
-      toast.dismiss();
-      toast.error("Erro ao baixar o arquivo. Verifique suas permissões.");
+      toast.error("Erro ao baixar o arquivo. Verifique suas permissões.", { id: aviso });
       console.error(err);
     }
   };
 
-  const toggleFolder = (folderName: string) => {
-    setActiveFolder(activeFolder === folderName ? null : folderName);
-  };
-
-  const handleSearch = () => setSearchQuery(searchTerm);
-
-  const handleDeleteClick = (fileId: number) => {
-    setFileToDelete(fileId);
+  const handleDeleteClick = (file: FileData) => {
+    setFileToDelete(file);
     setIsConfirmModalOpen(true);
   };
 
   const handleConfirmDelete = async () => {
     if (fileToDelete === null) return;
     try {
-      await api.delete(`/api/${resource}/${fileToDelete}`);
+      await api.delete(`/api/${resource}/${fileToDelete.id}`);
       toast.success("Arquivo excluído com sucesso!");
-      await fetchFiles();
       await fetchCategories();
+      await fetchFiles();
     } catch (err) {
       toast.error("Erro ao excluir o arquivo.");
     } finally {
@@ -210,11 +308,22 @@ const ContentLibrary: React.FC<ContentLibraryProps> = ({
     await fetchFiles();
   };
 
-  const folderNames = Object.keys(groupedFiles).sort((a, b) => {
-    if (a === "Geral") return -1;
-    if (b === "Geral") return 1;
-    return a.localeCompare(b);
-  });
+  // ─── Dados da tela ──────────────────────────────────────────────────────────
+
+  const folderNames = useMemo(() => ordenarPastas(Object.keys(groupedFiles)), [groupedFiles]);
+
+  const resultadosDaBusca = useMemo(
+    () => (busca ? folderNames.flatMap((p) => groupedFiles[p].map((f) => ({ ...f, folder: p }))) : []),
+    [busca, folderNames, groupedFiles],
+  );
+
+  // Com uma pasta só, os arquivos aparecem direto, sem o passo dos cartões.
+  const pastaAberta =
+    pastaPedida && groupedFiles[pastaPedida]
+      ? pastaPedida
+      : folderNames.length === 1
+        ? folderNames[0]
+        : null;
 
   if (loading) {
     return <LoadingSpinner />;
@@ -224,112 +333,214 @@ const ContentLibrary: React.FC<ContentLibraryProps> = ({
     return null;
   }
 
+  const semConteudo = categories !== null && categories.length === 0;
+
+  // ─── Pedaços ────────────────────────────────────────────────────────────────
+
+  const linhaDeArquivo = (file: FileData, mostrarCaminho: boolean) => {
+    const tipo = tipoDoArquivo(file);
+    const { Icone } = tipo;
+    return (
+      <li key={file.id} className="biblioteca-arquivo">
+        <button
+          type="button"
+          className="biblioteca-arquivo-principal"
+          onClick={() => handleDownload(file.id, file.originalname)}
+          title={`Baixar ${file.originalname}`}
+        >
+          <span className={`biblioteca-arquivo-icone biblioteca-arquivo-icone--${tipo.cor}`} aria-hidden="true">
+            <Icone />
+          </span>
+          <span className="biblioteca-arquivo-texto">
+            <span className="biblioteca-arquivo-nome">{file.originalname}</span>
+            <span className="biblioteca-arquivo-meta">
+              {tipo.rotulo}
+              {file.uploaded_at && <> · {dataBR(file.uploaded_at)}</>}
+              {mostrarCaminho && (
+                <>
+                  {" · "}
+                  {file.category} › {file.folder || "Geral"}
+                </>
+              )}
+            </span>
+          </span>
+        </button>
+        <div className="biblioteca-arquivo-acoes">
+          <button
+            type="button"
+            className="biblioteca-baixar"
+            onClick={() => handleDownload(file.id, file.originalname)}
+            aria-label={`Baixar ${file.originalname}`}
+          >
+            <FiDownload aria-hidden="true" />
+            <span className="biblioteca-baixar-rotulo">Baixar</span>
+          </button>
+          {canManage && (
+            <>
+              <button
+                type="button"
+                className="biblioteca-icone-acao"
+                onClick={() => openModalForEdit(file)}
+                aria-label={`Editar ${file.originalname}`}
+                title="Editar"
+              >
+                <FiEdit2 aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="biblioteca-icone-acao biblioteca-icone-acao--perigo"
+                onClick={() => handleDeleteClick(file)}
+                aria-label={`Excluir ${file.originalname}`}
+                title="Excluir"
+              >
+                <FiTrash2 aria-hidden="true" />
+              </button>
+            </>
+          )}
+        </div>
+      </li>
+    );
+  };
+
+  let conteudo: React.ReactNode;
+  if (semConteudo) {
+    conteudo = <EmptyState imageKey={emptyImageKey} title={emptyTitle} message={emptyMessage} />;
+  } else if (categories === null || carregando) {
+    conteudo = <LoadingSpinner variant="inline" label="Carregando arquivos" />;
+  } else if (busca) {
+    conteudo = (
+      <section aria-live="polite">
+        <div className="biblioteca-resultado-topo">
+          <p>
+            {resultadosDaBusca.length === 0
+              ? "Nenhum arquivo encontrado para "
+              : `${plural(resultadosDaBusca.length, "arquivo encontrado", "arquivos encontrados")} para `}
+            <strong>“{busca}”</strong>
+          </p>
+          <button type="button" className="link-acao" onClick={limparBusca}>
+            Limpar busca
+          </button>
+        </div>
+        {resultadosDaBusca.length > 0 ? (
+          <ul className="biblioteca-arquivos">{resultadosDaBusca.map((f) => linhaDeArquivo(f, true))}</ul>
+        ) : (
+          <p className="biblioteca-vazio">
+            Tente outra palavra do nome do arquivo ou da pasta. A busca procura em todas as categorias.
+          </p>
+        )}
+      </section>
+    );
+  } else if (folderNames.length === 0) {
+    conteudo = <p className="biblioteca-vazio">Nenhum arquivo nesta categoria ainda.</p>;
+  } else if (pastaAberta) {
+    const arquivos = groupedFiles[pastaAberta];
+    conteudo = (
+      <section>
+        {folderNames.length > 1 && (
+          <nav className="biblioteca-trilha" aria-label="Você está em">
+            <button type="button" className="link-acao" onClick={sairDaPasta}>
+              {category}
+            </button>
+            <FiChevronRight aria-hidden="true" />
+            <span aria-current="page">{pastaAberta}</span>
+          </nav>
+        )}
+        <div className="biblioteca-pasta-topo">
+          <FiFolder aria-hidden="true" />
+          <h3>{pastaAberta}</h3>
+          <span>{plural(arquivos.length, "arquivo", "arquivos")}</span>
+        </div>
+        <ul className="biblioteca-arquivos">{arquivos.map((f) => linhaDeArquivo(f, false))}</ul>
+      </section>
+    );
+  } else {
+    conteudo = (
+      <section>
+        <p className="biblioteca-instrucao">
+          {plural(folderNames.length, "pasta", "pastas")} em <strong>{category}</strong>. Abra uma para ver os
+          arquivos.
+        </p>
+        <ul className="biblioteca-pastas">
+          {folderNames.map((nome) => (
+            <li key={nome}>
+              <button type="button" className="biblioteca-pasta" onClick={() => abrirPasta(nome)}>
+                <span className="biblioteca-pasta-icone" aria-hidden="true">
+                  <FiFolder />
+                </span>
+                <span className="biblioteca-pasta-texto">
+                  <span className="biblioteca-pasta-nome">{nome}</span>
+                  <span className="biblioteca-pasta-qtd">
+                    {plural(groupedFiles[nome].length, "arquivo", "arquivos")}
+                  </span>
+                </span>
+                <FiChevronRight aria-hidden="true" className="biblioteca-pasta-seta" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+  }
+
   return (
     <div className="p-2">
       <Menu />
-      <div className={`content-area document-center company-${company}`}>
-        <div className="document-header">
+      <div className={`content-area document-center biblioteca company-${company}`}>
+        <div className="document-header conteudo-cabecalho">
           <div>
             <h2 className="content-title">{title}</h2>
+            <p className="conteudo-subtitulo">
+              Escolha a categoria e a pasta, ou busque pelo nome do arquivo.
+            </p>
           </div>
           {canManage && (
-            <button
-              className="form-button form-button--add"
-              onClick={openModalForCreate}
-            >
-              + Adicionar Arquivo
+            <button className="form-button form-button--add btn-icon-text" onClick={openModalForCreate}>
+              <FiPlus aria-hidden="true" /> Adicionar arquivo
             </button>
           )}
         </div>
 
-        <CompanyFilter value={company} onChange={setCompany} />
-
-        <div className="tabs">
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              className={`tab-item ${category === cat ? "active" : ""}`}
-              onClick={() => setCategory(cat)}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
-
-        <div className="search-bar">
+        <div className="busca-destaque">
+          <FiSearch aria-hidden="true" className="busca-destaque-icone" />
           <input
             type="search"
-            placeholder="Pesquisar por nome do arquivo ou pasta..."
-            className="form-input"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+            className="busca-destaque-campo"
+            placeholder="Buscar arquivo ou pasta"
+            aria-label="Buscar arquivos"
+            value={buscaInput}
+            onChange={(e) => setBuscaInput(e.target.value)}
+            onKeyDown={(e) => e.key === "Escape" && limparBusca()}
           />
-          <button className="form-button" onClick={handleSearch}>
-            Pesquisar
-          </button>
-        </div>
-
-        <div className="folder-list">
-          {folderNames.length > 0 ? (
-            folderNames.map((folderName) => (
-              <div key={folderName} className="folder-item">
-                <button
-                  className="folder-header"
-                  onClick={() => toggleFolder(folderName)}
-                >
-                  <span>{folderName}</span>
-                  <span className="folder-toggle">
-                    {activeFolder === folderName ? "−" : "+"}
-                  </span>
-                </button>
-                {activeFolder === folderName && (
-                  <div className="folder-content">
-                    {groupedFiles[folderName].map((file) => (
-                      <div key={file.id} className="file-item">
-                        <span className="file-name">{file.originalname}</span>
-
-                        <div className="user-actions">
-                          <button
-                            className="form-icon-save"
-                            onClick={() =>
-                              handleDownload(file.id, file.originalname)
-                            }
-                          >
-                            <FiDownload />
-                          </button>
-
-                          {canManage && (
-                            <>
-                              <button
-                                className="form-icon-edit"
-                                onClick={() => openModalForEdit(file)}
-                              >
-                                <FiEdit />
-                              </button>
-                              <button
-                                className="form-icon-delete"
-                                onClick={() => handleDeleteClick(file.id)}
-                              >
-                                <FiTrash2 />
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            ))
-          ) : (
-            <EmptyState
-              imageKey={emptyImageKey}
-              title={emptyTitle}
-              message={emptyMessage}
-            />
+          {buscaInput && (
+            <button type="button" className="busca-destaque-limpar" onClick={limparBusca} aria-label="Limpar busca">
+              <FiX aria-hidden="true" />
+            </button>
           )}
         </div>
+
+        <CompanyFilter value={company} onChange={trocarEmpresa} />
+
+        {categories && categories.length > 0 && (
+          <div className="tabs biblioteca-categorias" role="tablist" aria-label="Categorias">
+            {categories.map((cat) => {
+              const ativa = !busca && category === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  role="tab"
+                  aria-selected={ativa}
+                  className={`tab-item ${ativa ? "active" : ""}`}
+                  onClick={() => abrirCategoria(cat)}
+                >
+                  {cat}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        <div className="biblioteca-conteudo">{conteudo}</div>
       </div>
 
       {isModalOpen && (
@@ -338,8 +549,13 @@ const ContentLibrary: React.FC<ContentLibraryProps> = ({
           itemToEdit={editingFile}
           onClose={() => setIsModalOpen(false)}
           onSuccess={handleSuccess}
-          categories={categories}
+          categories={categories || []}
           folders={folderNames}
+          padrao={{
+            empresa: company === "all" ? undefined : company,
+            categoria: busca ? undefined : category,
+            pasta: busca ? undefined : pastaAberta || undefined,
+          }}
         />
       )}
       <Footer />
@@ -347,8 +563,12 @@ const ContentLibrary: React.FC<ContentLibraryProps> = ({
         isOpen={isConfirmModalOpen}
         onClose={() => setIsConfirmModalOpen(false)}
         onConfirm={handleConfirmDelete}
-        title="Confirmar Exclusão"
-        message="Tem certeza que deseja excluir este arquivo?"
+        title="Excluir arquivo"
+        message={
+          fileToDelete
+            ? `Excluir "${fileToDelete.originalname}"? Essa ação não pode ser desfeita.`
+            : "Tem certeza que deseja excluir este arquivo?"
+        }
       />
     </div>
   );

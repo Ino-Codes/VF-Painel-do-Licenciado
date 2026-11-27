@@ -360,12 +360,12 @@ const Perfil: React.FC = () => {
           </div>
           <dl className="perfil-dados-rh">
             <div>
-              <dt>Cargo</dt>
-              <dd>{user.cargo || "Não informado"}</dd>
-            </div>
-            <div>
               <dt>Setor</dt>
               <dd>{user.setor || "Não informado"}</dd>
+            </div>
+            <div>
+              <dt>Cargo</dt>
+              <dd>{user.cargo || "Não informado"}</dd>
             </div>
             <div>
               <dt>Grupo de acesso</dt>

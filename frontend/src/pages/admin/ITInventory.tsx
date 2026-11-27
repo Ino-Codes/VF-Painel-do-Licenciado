@@ -25,6 +25,7 @@ import {
 import NumeroAnimado from "../../components/ui/NumeroAnimado.tsx";
 import { AnimatePresence, motion } from "motion/react";
 import { LINHA_TABELA, useIdsNovos, useRemocaoPontual } from "../../utils/animacao.ts";
+import FiltrosDaPagina from "../../components/ui/FiltrosDaPagina.tsx";
 
 interface Kpis {
   total: number;
@@ -285,7 +286,17 @@ const ITInventory: React.FC = () => {
             ))}
           </div>
 
-          <div className="page-filters inv-filters">
+          {/* No celular, só a busca fica à vista; status, setor e baixados
+              abrem pelo botão "Filtros". */}
+          <FiltrosDaPagina
+            className="inv-filters"
+            ativos={[status, setor, baixados].filter(Boolean).length}
+            onLimpar={() => {
+              setStatus("");
+              setSetor("");
+              setBaixados(false);
+            }}
+          >
             <div className="filter-group">
               <label className="filter-label" htmlFor="inv-busca">
                 Busca
@@ -299,7 +310,7 @@ const ITInventory: React.FC = () => {
                 onChange={(e) => setBuscaInput(e.target.value)}
               />
             </div>
-            <div className="filter-group">
+            <div className="filter-group filter-group--recolhe">
               <label className="filter-label" htmlFor="inv-f-status">
                 Status
               </label>
@@ -317,7 +328,7 @@ const ITInventory: React.FC = () => {
                 ))}
               </select>
             </div>
-            <div className="filter-group">
+            <div className="filter-group filter-group--recolhe">
               <label className="filter-label" htmlFor="inv-f-setor">
                 Setor
               </label>
@@ -335,7 +346,7 @@ const ITInventory: React.FC = () => {
                 ))}
               </select>
             </div>
-            <label className="inv-check">
+            <label className="inv-check filter-group--recolhe">
               <input
                 type="checkbox"
                 checked={baixados}
@@ -344,7 +355,7 @@ const ITInventory: React.FC = () => {
               />
               Mostrar baixados
             </label>
-          </div>
+          </FiltrosDaPagina>
 
           {loadError ? (
             <p className="inv-empty">

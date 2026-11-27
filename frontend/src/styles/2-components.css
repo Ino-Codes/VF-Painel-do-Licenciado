@@ -881,14 +881,121 @@ input[type="checkbox"]:checked {
   }
 }
 
+/* --- CABEÇALHO DE TELA DE CONTEÚDO ---
+   Título com subtítulo de uma linha e o botão de incluir ao lado. */
+.conteudo-cabecalho {
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.conteudo-subtitulo {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+/* Botão com cara de link (Limpar busca, Abrir todas, trilha de pastas). */
+.link-acao {
+  border: 0;
+  background: none;
+  padding: 0;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--brand-gold-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* --- BUSCA EM DESTAQUE ---
+   Campo largo com lupa e botão de limpar, que filtra enquanto se digita
+   (Central de Documentos, Arquivos, FAQ). */
+.busca-destaque {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.busca-destaque-icone {
+  position: absolute;
+  left: 16px;
+  font-size: 18px;
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+.busca-destaque-campo {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 48px 0 46px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 15px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.busca-destaque-campo:focus {
+  outline: none;
+  border-color: var(--brand-gold);
+  box-shadow: 0 0 0 3px var(--brand-gold-soft);
+}
+
+/* O botão de limpar nativo do campo de busca dá lugar ao nosso. */
+.busca-destaque-campo::-webkit-search-cancel-button {
+  display: none;
+}
+
+.busca-destaque-limpar {
+  position: absolute;
+  right: 6px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-secondary);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.busca-destaque-limpar:hover {
+  background: var(--brand-gold-soft);
+  color: var(--text-primary);
+}
+
+@media (max-width: 600px) {
+  .busca-destaque-campo {
+    font-size: 16px;
+  }
+}
+
 /* --- TABS --- */
+/* Com muitas abas (categorias de conteúdo, abas de Estatísticas), a linha
+   rola de lado em vez de cortar as últimas — o body tem overflow-x: hidden,
+   então o que passasse da tela ficava inalcançável. */
 .tabs {
   display: flex;
   border-bottom: 1px solid var(--border-strong);
   margin-bottom: 20px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .tab-item {
+  flex-shrink: 0;
+  white-space: nowrap;
   color: var(--text-primary);
   padding: 10px 20px;
   border: none;
@@ -896,6 +1003,14 @@ input[type="checkbox"]:checked {
   cursor: pointer;
   font-size: 16px;
   border-bottom: 3px solid transparent;
+}
+
+@media (max-width: 768px) {
+  .tab-item {
+    min-height: 44px;
+    padding: 10px 14px;
+    font-size: 15px;
+  }
 }
 
 .tab-item.active {
@@ -1000,6 +1115,20 @@ input[type="checkbox"]:checked {
 
 .search-bar .form-input {
   flex-grow: 1;
+  /* Sem isto o campo não encolhe abaixo da largura padrão do navegador e,
+     com o botão ao lado, apertava a linha no celular. */
+  min-width: 0;
+}
+
+@media (max-width: 768px) {
+  .search-bar .form-input,
+  .search-bar .form-button {
+    min-height: 44px;
+  }
+
+  .search-bar .form-button {
+    padding-inline: 14px;
+  }
 }
 
 .search-bar .form-button {
@@ -1402,5 +1531,15 @@ input[type="radio"]:checked {
 @media (prefers-reduced-motion: reduce) {
   .vf-loading-ring {
     animation-duration: 3s;
+  }
+}
+
+/* Celular: campos com 16px de fonte. Abaixo disso, o iPhone dá zoom na
+   tela ao tocar no campo e não volta sozinho. */
+@media (max-width: 768px) {
+  .form-input,
+  .form-select,
+  .search-bar input {
+    font-size: 16px;
   }
 }

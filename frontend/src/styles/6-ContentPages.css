@@ -26,67 +26,340 @@
   margin-bottom: 20px;
 }
 
-.folder-list {
+/* ── Biblioteca (Central de Documentos e Arquivos — ContentLibrary.tsx) ──
+   Explorador: categoria (abas) → pastas (cartões) → arquivos (lista). */
+.biblioteca-conteudo {
+  margin-top: 6px;
+}
+
+.biblioteca-instrucao,
+.biblioteca-vazio {
+  margin: 0 0 14px;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.biblioteca-vazio {
+  padding: 28px 0;
+  text-align: center;
+}
+
+/* Pastas: cartões com a quantidade de arquivos. */
+.biblioteca-pastas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.biblioteca-pasta {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+  background: var(--glass-surface);
+  box-shadow: var(--glass-shadow);
+  color: var(--text-primary);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.biblioteca-pasta:hover {
+  border-color: var(--brand-gold);
+  transform: translateY(-1px);
+}
+
+.biblioteca-pasta-icone {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--brand-gold-soft);
+  color: var(--brand-gold-text);
+  font-size: 20px;
+}
+
+.biblioteca-pasta-texto {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 15px;
-  margin-top: 20px;
+  gap: 2px;
 }
 
-.folder-item {
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-.folder-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  width: 100%;
-  padding: 15px 20px;
-  background-color: var(--bg-secondary);
-  border: none;
-  text-align: left;
-  font-size: 16px;
+.biblioteca-pasta-nome {
+  font-size: 15px;
   font-weight: 600;
-  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.biblioteca-pasta-qtd {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.biblioteca-pasta-seta {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+
+/* Dentro da pasta: trilha "Categoria › Pasta" e título. */
+.biblioteca-trilha {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.biblioteca-pasta-topo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  color: var(--brand-gold-text);
+  font-size: 18px;
+}
+
+.biblioteca-pasta-topo h3 {
+  margin: 0;
+  font-size: 18px;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.biblioteca-pasta-topo span {
+  font-size: 13px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.biblioteca-resultado-topo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+}
+
+.biblioteca-resultado-topo p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.biblioteca-resultado-topo strong {
   color: var(--text-primary);
 }
 
-.folder-toggle {
-  font-size: 24px;
-  font-weight: bold;
+/* Arquivos: lista num cartão, uma linha por arquivo. */
+.biblioteca-arquivos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+  background: var(--glass-surface);
+  box-shadow: var(--glass-shadow);
+  overflow: hidden;
 }
 
-.folder-content {
-  padding: 10px;
-  background-color: var(--bg-primary);
-}
-
-.file-item {
+.biblioteca-arquivo {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding: 12px 10px;
+  gap: 12px;
+  padding: 10px 14px 10px 10px;
   border-bottom: 1px solid var(--border-color);
 }
 
-.file-item:last-child {
-  border-bottom: none;
+.biblioteca-arquivo:last-child {
+  border-bottom: 0;
 }
 
-.file-name {
-  font-weight: 500;
+.biblioteca-arquivo:hover {
+  background: var(--brand-gold-soft);
 }
 
-.file-actions {
+/* O nome também baixa o arquivo: o alvo de clique é a linha toda. */
+.biblioteca-arquivo-principal {
+  flex: 1;
+  min-width: 0;
   display: flex;
-  gap: 10px;
+  align-items: center;
+  gap: 12px;
+  padding: 4px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-primary);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
-.file-actions a {
-  text-decoration: none;
+.biblioteca-arquivo-icone {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--bg-secondary);
+  font-size: 20px;
+  color: var(--text-secondary);
+}
+
+.biblioteca-arquivo-icone--pdf {
+  color: var(--arquivo-pdf);
+}
+
+.biblioteca-arquivo-icone--word {
+  color: var(--arquivo-word);
+}
+
+.biblioteca-arquivo-icone--excel {
+  color: var(--arquivo-excel);
+}
+
+.biblioteca-arquivo-icone--ppt {
+  color: var(--arquivo-ppt);
+}
+
+.biblioteca-arquivo-icone--imagem {
+  color: var(--arquivo-imagem);
+}
+
+.biblioteca-arquivo-icone--zip {
+  color: var(--arquivo-zip);
+}
+
+.biblioteca-arquivo-icone--video {
+  color: var(--arquivo-video);
+}
+
+.biblioteca-arquivo-texto {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.biblioteca-arquivo-nome {
+  font-size: 14.5px;
+  font-weight: 600;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.biblioteca-arquivo-meta {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.biblioteca-arquivo-acoes {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.biblioteca-baixar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--brand-gold);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--brand-gold-text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.biblioteca-baixar:hover {
+  background: var(--brand-gold);
+  color: var(--text-white);
+}
+
+.biblioteca-icone-acao {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--text-secondary);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.biblioteca-icone-acao:hover {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+.biblioteca-icone-acao--perigo:hover {
+  color: var(--action-danger);
+}
+
+@media (max-width: 600px) {
+  .biblioteca-pastas {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* No celular o "Baixar" vira só o ícone, para o nome ter espaço. */
+  .biblioteca-baixar {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .biblioteca-baixar-rotulo {
+    display: none;
+  }
+
+  .biblioteca-arquivo {
+    padding-right: 8px;
+  }
+
+  .biblioteca-arquivo-icone {
+    width: 36px;
+    height: 36px;
+    font-size: 18px;
+  }
+
+  /* Quem gerencia vê três botões: eles descem para uma segunda linha, à
+     direita, e o nome do arquivo fica com a largura toda. */
+  .biblioteca-arquivo:has(.biblioteca-icone-acao) {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+
+  .biblioteca-arquivo:has(.biblioteca-icone-acao) .biblioteca-arquivo-principal {
+    flex-basis: 100%;
+  }
+
+  .biblioteca-arquivo:has(.biblioteca-icone-acao) .biblioteca-arquivo-acoes {
+    margin-left: auto;
+  }
 }
 
 /* --- VÍDEOS --- */
@@ -330,61 +603,261 @@
   color: var(--text-primary);
 }
 
-/* --- FAQ --- */
+/* --- FAQ (Faq.tsx) ---
+   Busca em destaque, categorias e perguntas em sanfona (várias abertas). */
+.faq-conteudo {
+  margin-top: 6px;
+}
+
+.faq-resumo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.faq-grupo + .faq-grupo {
+  margin-top: 26px;
+}
+
+.faq-grupo-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 16px;
+  color: var(--text-primary);
+}
+
+.faq-grupo-titulo span {
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 999px;
+  padding: 2px 8px;
+  background: var(--brand-gold-soft);
+  color: var(--brand-gold-text);
+}
+
 .faq-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin-top: 20px;
 }
 
 .faq-item {
-  border: 1px solid var(--border-color);
-  border-radius: 5px;
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+  background: var(--glass-surface);
+  box-shadow: var(--glass-shadow);
+  overflow: hidden;
+  transition: border-color 0.15s ease;
+}
+
+.faq-item--aberta {
+  border-color: var(--brand-gold);
 }
 
 .faq-question {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
+  gap: 16px;
   width: 100%;
-  padding: 15px;
-  background-color: var(--bg-secondary);
+  min-height: 56px;
+  padding: 14px 18px;
+  border: 0;
+  background: none;
   color: var(--text-primary);
-  border: none;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
   text-align: left;
-  font-size: 16px;
+  cursor: pointer;
+}
+
+.faq-question:hover {
+  background: var(--brand-gold-soft);
+}
+
+.faq-question-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* Achou só na resposta: o trecho explica por que a pergunta apareceu. */
+.faq-dica {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.faq-seta {
+  flex-shrink: 0;
+  font-size: 18px;
+  color: var(--text-secondary);
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.faq-item--aberta .faq-seta {
+  transform: rotate(180deg);
+  color: var(--brand-gold);
+}
+
+.faq-marca {
+  background: var(--brand-gold-soft);
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+/* A altura anima (Motion): o conteúdo não pode vazar durante a animação. */
+.faq-answer {
+  overflow: hidden;
+}
+
+.faq-answer-corpo {
+  padding: 0 18px 16px;
+  border-top: 1px solid var(--border-color);
+}
+
+.faq-answer-texto {
+  margin: 14px 0 0;
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: var(--text-primary);
+  white-space: pre-line;
+  overflow-wrap: break-word;
+}
+
+.faq-answer-texto a {
+  color: var(--brand-gold-text);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
+.faq-anexo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.faq-anexo:hover {
+  border-color: var(--brand-gold);
+}
+
+.faq-rodape {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 14px;
+}
+
+.faq-acao {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 }
 
-.faq-answer {
-  padding: 20px;
-  background-color: var(--bg-primary);
-  border-top: 1px solid var(--border-color);
+.faq-acao:hover {
+  color: var(--text-primary);
 }
 
-.faq-answer p {
-  margin-top: 0;
+.faq-acao--perigo:hover {
+  color: var(--action-danger);
 }
 
-.faq-actions {
-  margin-top: 20px;
-  padding-top: 15px;
-  border-top: 1px dashed var(--border-strong);
-  display: flex;
-  justify-content: flex-end;
-}
-
-.faq-document-link {
-  display: inline-block;
+.faq-vazio {
+  padding: 32px 0;
+  text-align: center;
   color: var(--text-secondary);
-  font-weight: 400;
-  margin-top: 15px;
+  font-size: 14px;
 }
 
-.faq-document-link:hover {
-  text-decoration: underline;
+.faq-vazio p {
+  margin: 0 0 10px;
+}
+
+/* Formulário (FaqModal.tsx). */
+.faq-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.faq-form-linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 14px;
+}
+
+.faq-form-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.faq-form-campo label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.faq-form-campo .form-input,
+.faq-form-campo .form-select {
+  flex: none;
+  width: 100%;
+}
+
+.faq-form-campo textarea {
+  resize: vertical;
+  min-height: 140px;
+  font-family: inherit;
+  line-height: 1.5;
+}
+
+.faq-form-nota {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 600px) {
+  .faq-question {
+    padding: 14px;
+  }
+
+  .faq-answer-corpo {
+    padding: 0 14px 14px;
+  }
+
+  .faq-form-linha {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* Container de Grid para Social Media */
@@ -609,15 +1082,6 @@
     border: none;
     border-radius: 5px;
   }
-  .file-item {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 15px;
-  }
-  .file-actions {
-    width: 100%;
-    justify-content: flex-end;
-  }
 }
 
 @media (min-width: 901px) {
@@ -667,4 +1131,26 @@
 .company-filter-btn--active:hover {
   color: #fff;
   border-color: var(--brand-gold);
+}
+
+/* Celular: as pílulas viram uma linha só, que rola de lado, em vez de três
+   linhas empurrando o conteúdo para baixo. Alvo de toque maior. */
+@media (max-width: 768px) {
+  .company-filter {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .company-filter::-webkit-scrollbar {
+    display: none;
+  }
+
+  .company-filter-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+    min-height: 40px;
+    padding: 8px 16px;
+  }
 }

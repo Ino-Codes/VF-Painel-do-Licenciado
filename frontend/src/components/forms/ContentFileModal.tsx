@@ -19,16 +19,16 @@ interface ContentFileModalProps {
   onSuccess: () => void;
   categories: string[];
   folders: string[];
+  /** Arquivo novo: começa com a empresa, a categoria e a pasta da tela. */
+  padrao?: { empresa?: string; categoria?: string; pasta?: string };
 }
 
 // Empresas disponíveis para publicação (alvo do conteúdo). Diferente do
 // COMPANY_OPTIONS de CompanyFilter, que inclui "all" (conceito de filtro).
+// Só as empresas ativas; V-BANKING, V-BUSINESS, V-CORP e V-TECH estão
+// desabilitadas.
 const COMPANIES_OPTIONS = [
   { slug: "v-tax", name: "V-TAX" },
-  { slug: "v-banking", name: "V-BANKING" },
-  { slug: "v-business", name: "V-BUSINESS" },
-  { slug: "v-corp", name: "V-CORP" },
-  { slug: "v-tech", name: "V-TECH" },
   { slug: "v-partner", name: "V-PARTNER" },
 ];
 
@@ -46,9 +46,15 @@ const ContentFileModal: React.FC<ContentFileModalProps> = ({
   onSuccess,
   categories,
   folders,
+  padrao,
 }) => {
   const [searchParams] = useSearchParams();
-  const currentCompanySlug = searchParams.get("company") || "v-tax";
+  const empresaDaTela = padrao?.empresa || searchParams.get("company") || "";
+  const currentCompanySlug = COMPANIES_OPTIONS.some((c) => c.slug === empresaDaTela)
+    ? empresaDaTela
+    : "v-tax";
+  const categoriaPadrao = padrao?.categoria || "";
+  const pastaPadrao = padrao?.pasta || "";
 
   const [originalname, setOriginalname] = useState("");
   const [category, setCategory] = useState("");
@@ -64,12 +70,12 @@ const ContentFileModal: React.FC<ContentFileModalProps> = ({
       setCompany(currentCompanySlug);
     } else {
       setOriginalname("");
-      setCategory("");
-      setFolder("");
+      setCategory(categoriaPadrao);
+      setFolder(pastaPadrao);
       setFile(null);
       setCompany(currentCompanySlug);
     }
-  }, [itemToEdit, currentCompanySlug]);
+  }, [itemToEdit, currentCompanySlug, categoriaPadrao, pastaPadrao]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
@@ -136,25 +142,31 @@ const ContentFileModal: React.FC<ContentFileModalProps> = ({
   return (
     <Modal onClose={onClose} title={itemToEdit ? "Editar Arquivo" : "Novo Arquivo"}>
       <form onSubmit={handleSubmit}>
-        <div className="form-row">
-          <label htmlFor="company-select" className="content-modal-label">
-            Empresa:
-          </label>
-        </div>
-        <div className="form-row">
-          <select
-            id="company-select"
-            value={company}
-            onChange={(e) => setCompany(e.target.value)}
-            className="form-select"
-          >
-            {COMPANIES_OPTIONS.map((opt) => (
-              <option key={opt.slug} value={opt.slug}>
-                {opt.name}
-              </option>
-            ))}
-          </select>
-        </div>
+        {/* A empresa só é escolhida ao incluir: a edição não troca a empresa
+            de um arquivo (o backend ignora), então o campo não aparece. */}
+        {!itemToEdit && (
+          <>
+            <div className="form-row">
+              <label htmlFor="company-select" className="content-modal-label">
+                Empresa:
+              </label>
+            </div>
+            <div className="form-row">
+              <select
+                id="company-select"
+                value={company}
+                onChange={(e) => setCompany(e.target.value)}
+                className="form-select"
+              >
+                {COMPANIES_OPTIONS.map((opt) => (
+                  <option key={opt.slug} value={opt.slug}>
+                    {opt.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </>
+        )}
 
         <div className="form-row">
           <label className="content-modal-label">Dados do arquivo:</label>

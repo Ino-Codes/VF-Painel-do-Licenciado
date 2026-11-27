@@ -349,6 +349,27 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Celular: os meses ficam numa linha que rola de lado (com 12 meses eram
+   até quatro linhas de fichas). Alvo de toque maior. */
+@media (max-width: 768px) {
+  .praise-month-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .praise-month-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .praise-month-tab {
+    flex-shrink: 0;
+    white-space: nowrap;
+    min-height: 40px;
+  }
+}
+
 .praise-month-tab--active .praise-month-tab-count {
   background: color-mix(in srgb, var(--brand-gold) 20%, transparent);
   color: var(--text-primary);

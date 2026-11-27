@@ -849,6 +849,18 @@ button.viz-barras-row:disabled {
   margin-bottom: 0;
 }
 
+/* Celular: um filtro por linha; cada fileira de pílulas rola de lado. */
+@media (max-width: 768px) {
+  .course-stats-filters {
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .course-stats-filter {
+    min-width: 0;
+  }
+}
+
 /* Seis indicadores: 3 × 2 em vez do auto-fit, que deixava 4 + 2. */
 .course-stats .stats-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));

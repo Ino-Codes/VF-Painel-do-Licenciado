@@ -1,7 +1,9 @@
 import React from "react";
 import { useAuth } from "../../context/AuthContext.tsx";
 
-// Opções do filtro de empresa usado nas telas de conteúdo. "all" = todas.
+// Opções de empresa. "all" = todas. Também alimenta o formulário de avisos,
+// por isso as empresas desabilitadas continuam aqui (um aviso antigo de uma
+// delas precisa abrir com a empresa certa).
 export const COMPANY_OPTIONS: { value: string; label: string }[] = [
   { value: "all", label: "Todas as empresas" },
   { value: "v-tax", label: "V-TAX" },
@@ -11,6 +13,11 @@ export const COMPANY_OPTIONS: { value: string; label: string }[] = [
   { value: "v-tech", label: "V-TECH" },
   { value: "v-partner", label: "V-PARTNER" },
 ];
+
+// No filtro aparecem só as empresas ativas. V-BANKING, V-BUSINESS, V-CORP e
+// V-TECH estão desabilitadas.
+const EMPRESAS_ATIVAS = ["all", "v-tax", "v-partner"];
+const OPCOES_DO_FILTRO = COMPANY_OPTIONS.filter((o) => EMPRESAS_ATIVAS.includes(o.value));
 
 interface CompanyFilterProps {
   value: string;
@@ -30,7 +37,7 @@ const CompanyFilter: React.FC<CompanyFilterProps> = ({ value, onChange }) => {
       role="group"
       aria-label="Filtrar por empresa"
     >
-      {COMPANY_OPTIONS.map((opt) => (
+      {OPCOES_DO_FILTRO.map((opt) => (
         <button
           key={opt.value}
           type="button"
