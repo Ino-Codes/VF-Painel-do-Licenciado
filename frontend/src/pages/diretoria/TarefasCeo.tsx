@@ -17,7 +17,21 @@ import {
 } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { FiAlertTriangle, FiCheckCircle, FiCheckSquare, FiClock, FiColumns, FiPaperclip, FiPlus, FiSearch, FiX } from "react-icons/fi";
+import {
+  FiAlertTriangle,
+  FiArchive,
+  FiArrowLeft,
+  FiCheckCircle,
+  FiCheckSquare,
+  FiClock,
+  FiColumns,
+  FiFlag,
+  FiPaperclip,
+  FiPlus,
+  FiSearch,
+  FiX,
+} from "react-icons/fi";
+import { MdRefresh } from "react-icons/md";
 import api from "../../api.ts";
 import { useAuth } from "../../context/AuthContext.tsx";
 import Menu from "../../components/layout/Menu.tsx";
@@ -48,45 +62,68 @@ const idDoCard = (chave: string) => Number(String(chave).replace("card-", ""));
 const semAcento = (t: string) =>
   t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-// ─── Cartão ───────────────────────────────────────────────────────────────────
+const resumoDescricao = (texto: string | null) => {
+  const limpo = (texto || "").replace(/\s+/g, " ").trim();
+  return limpo.length > 90 ? `${limpo.slice(0, 90)}...` : limpo;
+};
+
+type FiltroPrazo = "" | "atrasadas" | "proximas" | "sem_prazo";
+
+// ─── Card ─────────────────────────────────────────────────────────────────────
+// Mesmo desenho do card da Central de Chamados: faixa no topo (aqui, a cor da
+// prioridade), selo + número, título, trecho da descrição e rodapé com quem
+// faz e o prazo.
 
 const ConteudoCartao: React.FC<{ card: CardTarefa }> = ({ card }) => {
   const prazo = situacaoPrazo(card);
+  const descricao = resumoDescricao(card.descricao);
   return (
     <>
-      <div className="tcard-topo">
-        <span className={`tarefa-prioridade tarefa-prioridade--${card.prioridade}`}>{rotuloPrioridade(card.prioridade)}</span>
-        {card.sinalizado_em && !card.concluido_em && (
-          <span className="tcard-sinal" title="O responsável sinalizou que terminou">
-            <FiCheckCircle aria-hidden="true" /> Sinalizada
+      <span className="ticket-card-accent tcard-faixa" aria-hidden="true" />
+      <span className="ticket-card-header">
+        <span className="tcard-prioridade">
+          <FiFlag aria-hidden="true" className="tcard-prioridade-icone" />
+          {rotuloPrioridade(card.prioridade)}
+        </span>
+        <span className="ticket-card-id">#{card.id}</span>
+      </span>
+      <span className="ticket-card-title">{card.titulo}</span>
+      {descricao && <span className="ticket-card-desc">{descricao}</span>}
+      {card.sinalizado_em && !card.concluido_em && (
+        <span className="tcard-sinal-linha">
+          <span className="tcard-sinal">
+            <FiCheckCircle aria-hidden="true" /> Responsável sinalizou que terminou
           </span>
+        </span>
+      )}
+      <span className="ticket-card-footer">
+        {card.responsaveis.length > 0 ? (
+          <PilhaDeAvatares pessoas={card.responsaveis} />
+        ) : (
+          <span className="tcard-sem-responsavel">Sem responsável</span>
         )}
-      </div>
-      <p className="tcard-titulo">{card.titulo}</p>
-      <div className="tcard-rodape">
-        <PilhaDeAvatares pessoas={card.responsaveis} />
         <span className="tcard-metas">
           {card.checklist_total > 0 && (
             <span
               className={`tcard-meta${card.checklist_feitos === card.checklist_total ? " tcard-meta--completo" : ""}`}
-              title="Checklist"
+              title={`Checklist: ${card.checklist_feitos} de ${card.checklist_total}`}
             >
               <FiCheckSquare aria-hidden="true" /> {card.checklist_feitos}/{card.checklist_total}
             </span>
           )}
           {card.anexos_total > 0 && (
-            <span className="tcard-meta" title="Anexos">
+            <span className="tcard-meta" title={`${card.anexos_total} anexo(s)`}>
               <FiPaperclip aria-hidden="true" /> {card.anexos_total}
             </span>
           )}
           {card.prazo && (
-            <span className={`tarefa-prazo tarefa-prazo--${prazo}`}>
+            <span className={`tarefa-prazo tarefa-prazo--${prazo}`} title="Prazo">
               {prazo === "vencido" ? <FiAlertTriangle aria-hidden="true" /> : <FiClock aria-hidden="true" />}
               {textoPrazo(card)}
             </span>
           )}
         </span>
-      </div>
+      </span>
     </>
   );
 };
@@ -102,14 +139,10 @@ const Cartao: React.FC<{ card: CardTarefa; arrastavel: boolean; onAbrir: (id: nu
   });
   const estilo = { transform: CSS.Transform.toString(transform), transition } as React.CSSProperties;
   return (
-    <li
-      ref={setNodeRef}
-      style={estilo}
-      className={`tcard tcard--${card.prioridade}${isDragging ? " tcard--fantasma" : ""}${card.atrasado ? " tcard--atrasado" : ""}`}
-    >
+    <li ref={setNodeRef} style={estilo} className={`tcard-item${isDragging ? " tcard-item--fantasma" : ""}`}>
       <button
         type="button"
-        className="tcard-botao"
+        className={`ticket-card tcard tcard--${card.prioridade}${card.atrasado ? " tcard--atrasado" : ""}`}
         onClick={() => onAbrir(card.id)}
         {...attributes}
         {...listeners}
@@ -127,41 +160,30 @@ const Coluna: React.FC<{
   etapa: Etapa;
   cards: CardTarefa[];
   arrastavel: boolean;
-  podeCriar: boolean;
   onAbrir: (id: number) => void;
-  onNovo: (etapaId: number) => void;
-}> = ({ etapa, cards, arrastavel, podeCriar, onAbrir, onNovo }) => {
+}> = ({ etapa, cards, arrastavel, onAbrir }) => {
   const { setNodeRef, isOver } = useDroppable({ id: chaveColuna(etapa.id) });
   return (
     <section
-      className={`tcoluna${isOver ? " tcoluna--alvo" : ""}`}
+      className={`hd-kanban-column tcoluna${isOver ? " tcoluna--alvo" : ""}`}
       style={{ "--etapa-cor": etapa.cor } as React.CSSProperties}
-      aria-label={etapa.nome}
+      aria-label={`${etapa.nome}: ${cards.length} tarefa(s)`}
     >
-      <header className="tcoluna-topo">
-        <span className="tcoluna-nome">
+      <header className="hd-kanban-column-header">
+        <span className="hd-kanban-column-header-left">
           <span className="tcoluna-ponto" aria-hidden="true" />
-          {etapa.nome}
+          <span className="hd-kanban-column-title">{etapa.nome}</span>
         </span>
-        <span className="tcoluna-qtd">{cards.length}</span>
-        {podeCriar && (
-          <button
-            type="button"
-            className="tcoluna-novo"
-            onClick={() => onNovo(etapa.id)}
-            aria-label={`Nova tarefa em ${etapa.nome}`}
-            title="Nova tarefa nesta etapa"
-          >
-            <FiPlus aria-hidden="true" />
-          </button>
-        )}
+        <span className="hd-kanban-column-count">{cards.length}</span>
       </header>
       <SortableContext items={cards.map((c) => chaveCard(c.id))} strategy={verticalListSortingStrategy}>
-        <ul ref={setNodeRef} className="tcoluna-cards">
+        <ul ref={setNodeRef} className="hd-kanban-cards tcoluna-cards">
           {cards.map((c) => (
             <Cartao key={c.id} card={c} arrastavel={arrastavel} onAbrir={onAbrir} />
           ))}
-          {cards.length === 0 && <li className="tcoluna-vazia">Nenhuma tarefa</li>}
+          {cards.length === 0 && (
+            <li className="hd-kanban-empty">{arrastavel ? "Arraste uma tarefa para cá" : "Nenhuma tarefa aqui"}</li>
+          )}
         </ul>
       </SortableContext>
     </section>
@@ -178,20 +200,21 @@ const TarefasCeo: React.FC = () => {
   const [etapas, setEtapas] = useState<Etapa[] | null>(null);
   const [cards, setCards] = useState<CardTarefa[]>([]);
   const [pessoas, setPessoas] = useState<Pessoa[]>([]);
-  const [aba, setAba] = useState<"quadro" | "arquivados">("quadro");
+  const [vendoArquivados, setVendoArquivados] = useState(false);
+  const [atualizando, setAtualizando] = useState(false);
 
   // Filtros
   const [buscaInput, setBuscaInput] = useState("");
   const [busca, setBusca] = useState("");
   const [responsavel, setResponsavel] = useState("");
   const [prioridade, setPrioridade] = useState("");
-  const [soAtrasados, setSoAtrasados] = useState(false);
+  const [filtroPrazo, setFiltroPrazo] = useState<FiltroPrazo>("");
 
   // Arraste: ordem local dos ids por coluna enquanto arrasta.
   const [colunas, setColunas] = useState<Record<string, number[]>>({});
   const [arrastando, setArrastando] = useState<number | null>(null);
 
-  const [novaEm, setNovaEm] = useState<number | null>(null);
+  const [criando, setCriando] = useState(false);
   const [gerindoEtapas, setGerindoEtapas] = useState(false);
 
   const tarefaAberta = Number(searchParams.get("tarefa")) || null;
@@ -224,18 +247,30 @@ const TarefasCeo: React.FC = () => {
     return () => clearTimeout(t);
   }, [buscaInput]);
 
-  const filtrando = !!(busca || responsavel || prioridade || soAtrasados);
+  const atualizar = async () => {
+    setAtualizando(true);
+    await carregar();
+    setAtualizando(false);
+  };
+
+  const filtrando = !!(busca || responsavel || prioridade || filtroPrazo);
 
   const visiveis = useMemo(() => {
+    const codigo = busca.match(/^#?(\d+)$/);
     const alvo = semAcento(busca);
     return cards.filter(
       (c) =>
-        (!alvo || semAcento(`${c.titulo} ${c.descricao || ""}`).includes(alvo)) &&
+        (!busca ||
+          (codigo && String(c.id) === codigo[1]) ||
+          semAcento(`${c.titulo} ${c.descricao || ""}`).includes(alvo)) &&
         (!responsavel || c.responsaveis.some((r) => String(r.id) === responsavel)) &&
         (!prioridade || c.prioridade === prioridade) &&
-        (!soAtrasados || c.atrasado),
+        (filtroPrazo === "" ||
+          (filtroPrazo === "atrasadas" && c.atrasado) ||
+          (filtroPrazo === "proximas" && situacaoPrazo(c) === "proximo") ||
+          (filtroPrazo === "sem_prazo" && !c.prazo)),
     );
-  }, [cards, busca, responsavel, prioridade, soAtrasados]);
+  }, [cards, busca, responsavel, prioridade, filtroPrazo]);
 
   // Ordem das colunas a partir dos cards (o servidor já manda ordenado).
   useEffect(() => {
@@ -254,16 +289,7 @@ const TarefasCeo: React.FC = () => {
     return Array.from(m.values()).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
   }, [cards]);
 
-  const resumo = useMemo(() => {
-    const agora = new Date();
-    const mes = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, "0")}`;
-    return {
-      abertas: cards.filter((c) => !c.concluido_em).length,
-      atrasadas: cards.filter((c) => c.atrasado).length,
-      concluidasNoMes: cards.filter((c) => c.concluido_em && c.concluido_em.slice(0, 7) === mes).length,
-      sinalizadas: cards.filter((c) => c.sinalizado_em && !c.concluido_em).length,
-    };
-  }, [cards]);
+  const atrasadas = useMemo(() => cards.filter((c) => c.atrasado).length, [cards]);
 
   // ─── Arrastar ───────────────────────────────────────────────────────────────
 
@@ -355,7 +381,7 @@ const TarefasCeo: React.FC = () => {
       toast.success(
         dados.responsaveis.length ? "Tarefa criada. Os responsáveis foram avisados." : "Tarefa criada.",
       );
-      setNovaEm(null);
+      setCriando(false);
       setCards((lista) => [r.data, ...lista]);
       carregar();
     } catch (err: any) {
@@ -366,17 +392,8 @@ const TarefasCeo: React.FC = () => {
   const limparFiltros = () => {
     setResponsavel("");
     setPrioridade("");
-    setSoAtrasados(false);
+    setFiltroPrazo("");
   };
-
-  if (etapas === null) {
-    return (
-      <div className="p-2">
-        <Menu />
-        <LoadingSpinner />
-      </div>
-    );
-  }
 
   const cardArrastado = arrastando ? porId.get(arrastando) : null;
 
@@ -384,173 +401,188 @@ const TarefasCeo: React.FC = () => {
     <div className="p-2">
       <Menu />
       <div className="content-area tarefas-ceo">
-        <div className="document-header conteudo-cabecalho">
-          <div>
-            <h2 className="content-title">Tarefas CEO</h2>
-            <p className="conteudo-subtitulo">
-              Tarefas delegadas pela Diretoria. Arraste os cards entre as etapas ou abra um card para ver tudo.
-            </p>
-          </div>
-          {podeGerir && (
-            <div className="tarefas-ceo-acoes">
-              <button type="button" className="tarefa-botao" onClick={() => setGerindoEtapas(true)}>
-                <FiColumns aria-hidden="true" /> Etapas
-              </button>
-              <button
-                type="button"
-                className="form-button form-button--add btn-icon-text"
-                onClick={() => setNovaEm(etapas[0]?.id ?? null)}
-                disabled={etapas.length === 0}
-              >
-                <FiPlus aria-hidden="true" /> Nova tarefa
-              </button>
+        <div className="page-container">
+          {/* Cabeçalho */}
+          <div className="page-header">
+            <h1 className="page-title">
+              {vendoArquivados ? (
+                <>
+                  Tarefas CEO <span className="tarefas-ceo-trilha">/ Arquivadas</span>
+                </>
+              ) : (
+                "Tarefas CEO"
+              )}
+            </h1>
+            <div className="page-actions">
+              {vendoArquivados ? (
+                <button type="button" className="form-icon-edit" onClick={() => setVendoArquivados(false)}>
+                  <FiArrowLeft aria-hidden="true" /> Voltar ao quadro
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="form-icon-edit tarefas-ceo-atualizar"
+                    onClick={atualizar}
+                    disabled={atualizando}
+                  >
+                    <MdRefresh aria-hidden="true" />
+                    {atualizando ? "Atualizando..." : "Atualizar"}
+                  </button>
+                  <button type="button" className="form-icon-edit" onClick={() => setVendoArquivados(true)}>
+                    <FiArchive aria-hidden="true" /> Arquivadas
+                  </button>
+                  {podeGerir && (
+                    <>
+                      <button type="button" className="form-icon-edit" onClick={() => setGerindoEtapas(true)}>
+                        <FiColumns aria-hidden="true" /> Etapas
+                      </button>
+                      <button
+                        type="button"
+                        className="form-button btn-icon-text"
+                        onClick={() => setCriando(true)}
+                        disabled={!etapas || etapas.length === 0}
+                      >
+                        <FiPlus aria-hidden="true" /> Nova tarefa
+                      </button>
+                    </>
+                  )}
+                </>
+              )}
             </div>
-          )}
-        </div>
+          </div>
 
-        <ul className="tarefas-resumo" aria-label="Resumo">
-          <li>
-            <strong>{resumo.abertas}</strong> em aberto
-          </li>
-          <li className={resumo.atrasadas ? "tarefas-resumo--alerta" : undefined}>
-            <button type="button" onClick={() => setSoAtrasados((v) => !v)} aria-pressed={soAtrasados}>
-              <strong>{resumo.atrasadas}</strong> atrasadas
-            </button>
-          </li>
-          {resumo.sinalizadas > 0 && (
-            <li className="tarefas-resumo--sinal">
-              <strong>{resumo.sinalizadas}</strong> aguardando sua conferência
-            </li>
-          )}
-          <li>
-            <strong>{resumo.concluidasNoMes}</strong> concluídas no mês
-          </li>
-        </ul>
-
-        <div className="tabs" role="tablist" aria-label="Visão">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={aba === "quadro"}
-            className={`tab-item ${aba === "quadro" ? "active" : ""}`}
-            onClick={() => setAba("quadro")}
-          >
-            Quadro
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={aba === "arquivados"}
-            className={`tab-item ${aba === "arquivados" ? "active" : ""}`}
-            onClick={() => setAba("arquivados")}
-          >
-            Arquivados
-          </button>
-        </div>
-
-        {aba === "quadro" ? (
-          <>
-            <FiltrosDaPagina
-              ativos={[responsavel, prioridade, soAtrasados].filter(Boolean).length}
-              onLimpar={limparFiltros}
-            >
-              <div className="filter-group filter-group--recolhe">
-                <label className="filter-label" htmlFor="tc-responsavel">
-                  Responsável
-                </label>
-                <select
-                  id="tc-responsavel"
-                  className="form-select"
-                  value={responsavel}
-                  onChange={(e) => setResponsavel(e.target.value)}
-                >
-                  <option value="">Todos</option>
-                  {pessoasNosCards.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.nome}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="filter-group filter-group--recolhe">
-                <label className="filter-label" htmlFor="tc-prioridade">
-                  Prioridade
-                </label>
-                <select
-                  id="tc-prioridade"
-                  className="form-select"
-                  value={prioridade}
-                  onChange={(e) => setPrioridade(e.target.value as Prioridade | "")}
-                >
-                  <option value="">Todas</option>
-                  {PRIORIDADES.map((p) => (
-                    <option key={p.valor} value={p.valor}>
-                      {p.rotulo}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <label className="inv-check filter-group--recolhe">
-                <input type="checkbox" checked={soAtrasados} onChange={(e) => setSoAtrasados(e.target.checked)} />
-                Só atrasadas
-              </label>
-              <div className="filter-group">
-                <label className="filter-label" htmlFor="tc-busca">
-                  Busca
-                </label>
-                <input
-                  id="tc-busca"
-                  type="search"
-                  className="form-input"
-                  placeholder="Título ou descrição"
-                  value={buscaInput}
-                  onChange={(e) => setBuscaInput(e.target.value)}
-                />
-              </div>
-            </FiltrosDaPagina>
-
-            {filtrando && podeGerir && (
-              <p className="tarefas-dica">Com filtro ativo os cards não arrastam. Limpe os filtros para reorganizar.</p>
-            )}
-
-            <DndContext
-              sensors={sensores}
-              collisionDetection={closestCorners}
-              onDragStart={aoComecar}
-              onDragOver={aoPassar}
-              onDragEnd={aoSoltar}
-              onDragCancel={() => setArrastando(null)}
-            >
-              <div className="tquadro">
-                {etapas.map((et) => (
-                  <Coluna
-                    key={et.id}
-                    etapa={et}
-                    cards={(colunas[chaveColuna(et.id)] || []).map((id) => porId.get(id)!).filter(Boolean)}
-                    arrastavel={podeGerir && !filtrando}
-                    podeCriar={podeGerir}
-                    onAbrir={abrir}
-                    onNovo={(id) => setNovaEm(id)}
+          {vendoArquivados ? (
+            <Arquivados onAbrir={abrir} />
+          ) : (
+            <>
+              {/* Filtros. No celular, só a busca fica à vista; os outros abrem
+                  pelo botão "Filtros". */}
+              <FiltrosDaPagina
+                ativos={[responsavel, prioridade, filtroPrazo].filter(Boolean).length}
+                onLimpar={limparFiltros}
+              >
+                <div className="filter-group filter-group--recolhe">
+                  <label className="filter-label" htmlFor="tc-responsavel">
+                    Responsável
+                  </label>
+                  <select
+                    id="tc-responsavel"
+                    className="form-select"
+                    value={responsavel}
+                    onChange={(e) => setResponsavel(e.target.value)}
+                  >
+                    <option value="">Todos os responsáveis</option>
+                    {pessoasNosCards.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.nome}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="filter-group filter-group--recolhe">
+                  <label className="filter-label" htmlFor="tc-prioridade">
+                    Prioridade
+                  </label>
+                  <select
+                    id="tc-prioridade"
+                    className="form-select"
+                    value={prioridade}
+                    onChange={(e) => setPrioridade(e.target.value as Prioridade | "")}
+                  >
+                    <option value="">Todas as prioridades</option>
+                    {PRIORIDADES.map((p) => (
+                      <option key={p.valor} value={p.valor}>
+                        {p.rotulo}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="filter-group filter-group--recolhe">
+                  <label className="filter-label" htmlFor="tc-prazo">
+                    Prazo
+                  </label>
+                  <select
+                    id="tc-prazo"
+                    className="form-select"
+                    value={filtroPrazo}
+                    onChange={(e) => setFiltroPrazo(e.target.value as FiltroPrazo)}
+                  >
+                    <option value="">Todos os prazos</option>
+                    <option value="atrasadas">Atrasadas ({atrasadas})</option>
+                    <option value="proximas">Vencem em até 2 dias</option>
+                    <option value="sem_prazo">Sem prazo</option>
+                  </select>
+                </div>
+                <div className="filter-group">
+                  <label className="filter-label" htmlFor="tc-busca">
+                    Título ou Código
+                  </label>
+                  <input
+                    id="tc-busca"
+                    type="search"
+                    className="form-input"
+                    placeholder="#12 ou palavras do título"
+                    value={buscaInput}
+                    onChange={(e) => setBuscaInput(e.target.value)}
                   />
-                ))}
-              </div>
-              <DragOverlay>
-                {cardArrastado && (
-                  <div className={`tcard tcard--${cardArrastado.prioridade} tcard--erguido`}>
-                    <div className="tcard-botao">
-                      <ConteudoCartao card={cardArrastado} />
+                </div>
+              </FiltrosDaPagina>
+
+              {filtrando && podeGerir && (
+                <p className="tarefas-dica">
+                  Com filtro ativo os cards não podem ser arrastados. Limpe os filtros para reorganizar o quadro.
+                </p>
+              )}
+
+              {/* Quadro */}
+              <div className="hd-kanban-container">
+                {etapas === null ? (
+                  <LoadingSpinner variant="inline" label="Carregando o quadro" />
+                ) : etapas.length === 0 ? (
+                  <p className="tarefas-dica">
+                    Nenhuma etapa cadastrada. {podeGerir ? "Crie a primeira em Etapas." : ""}
+                  </p>
+                ) : (
+                  <DndContext
+                    sensors={sensores}
+                    collisionDetection={closestCorners}
+                    onDragStart={aoComecar}
+                    onDragOver={aoPassar}
+                    onDragEnd={aoSoltar}
+                    onDragCancel={() => setArrastando(null)}
+                  >
+                    <div className="hd-kanban-board">
+                      {etapas.map((et) => (
+                        <Coluna
+                          key={et.id}
+                          etapa={et}
+                          cards={(colunas[chaveColuna(et.id)] || []).map((id) => porId.get(id)!).filter(Boolean)}
+                          arrastavel={podeGerir && !filtrando}
+                          onAbrir={abrir}
+                        />
+                      ))}
                     </div>
-                  </div>
+                    <DragOverlay>
+                      {cardArrastado && (
+                        <div
+                          className={`ticket-card tcard tcard--${cardArrastado.prioridade} tcard--erguido${
+                            cardArrastado.atrasado ? " tcard--atrasado" : ""
+                          }`}
+                        >
+                          <ConteudoCartao card={cardArrastado} />
+                        </div>
+                      )}
+                    </DragOverlay>
+                  </DndContext>
                 )}
-              </DragOverlay>
-            </DndContext>
-          </>
-        ) : (
-          <Arquivados onAbrir={abrir} />
-        )}
+              </div>
+            </>
+          )}
+        </div>
       </div>
 
-      {tarefaAberta && (
+      {tarefaAberta && etapas && (
         <TarefaModal
           key={tarefaAberta}
           id={tarefaAberta}
@@ -561,32 +593,28 @@ const TarefasCeo: React.FC = () => {
         />
       )}
 
-      {novaEm !== null && (
-        <Modal onClose={() => setNovaEm(null)} title="Nova tarefa" className="tarefa-modal tarefa-modal--form">
+      {criando && etapas && (
+        <Modal onClose={() => setCriando(false)} title="Nova tarefa" className="tarefa-modal tarefa-modal--form">
           <FormTarefa
             etapas={etapas}
             pessoas={pessoas}
-            inicial={{ etapa_id: novaEm }}
+            inicial={{ etapa_id: etapas[0]?.id }}
             textoSalvar="Criar tarefa"
             onSalvar={criar}
-            onCancelar={() => setNovaEm(null)}
+            onCancelar={() => setCriando(false)}
           />
         </Modal>
       )}
 
-      {gerindoEtapas && (
-        <EtapasModal
-          etapas={etapas}
-          onClose={() => setGerindoEtapas(false)}
-          onMudou={() => carregar()}
-        />
+      {gerindoEtapas && etapas && (
+        <EtapasModal etapas={etapas} onClose={() => setGerindoEtapas(false)} onMudou={() => carregar()} />
       )}
       <Footer />
     </div>
   );
 };
 
-// ─── Arquivados ───────────────────────────────────────────────────────────────
+// ─── Arquivadas ───────────────────────────────────────────────────────────────
 
 const Arquivados: React.FC<{ onAbrir: (id: number) => void }> = ({ onAbrir }) => {
   const [lista, setLista] = useState<CardTarefa[] | null>(null);
@@ -616,8 +644,8 @@ const Arquivados: React.FC<{ onAbrir: (id: number) => void }> = ({ onAbrir }) =>
         <input
           type="search"
           className="busca-destaque-campo"
-          placeholder="Buscar nos arquivados"
-          aria-label="Buscar nos arquivados"
+          placeholder="Buscar nas tarefas arquivadas"
+          aria-label="Buscar nas tarefas arquivadas"
           value={buscaInput}
           onChange={(e) => setBuscaInput(e.target.value)}
         />
@@ -628,16 +656,18 @@ const Arquivados: React.FC<{ onAbrir: (id: number) => void }> = ({ onAbrir }) =>
         )}
       </div>
       {lista === null ? (
-        <LoadingSpinner variant="inline" label="Carregando arquivados" />
+        <LoadingSpinner variant="inline" label="Carregando arquivadas" />
       ) : lista.length === 0 ? (
-        <p className="tarefa-vazio">{busca ? "Nada encontrado nos arquivados." : "Nenhuma tarefa arquivada."}</p>
+        <div className="hd-kanban-empty">{busca ? "Nada encontrado nas arquivadas." : "Nenhuma tarefa arquivada."}</div>
       ) : (
         <ul className="tarefas-lista">
           {lista.map((c) => (
             <li key={c.id}>
               <button type="button" className="tarefas-lista-item" onClick={() => onAbrir(c.id)}>
                 <span className="tarefas-lista-texto">
-                  <strong>{c.titulo}</strong>
+                  <strong>
+                    <span className="ticket-card-id">#{c.id}</span> {c.titulo}
+                  </strong>
                   <small>
                     {c.etapa_nome} · arquivada em {c.arquivado_em ? quando(c.arquivado_em) : ""}
                   </small>

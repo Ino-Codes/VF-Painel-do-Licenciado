@@ -136,198 +136,84 @@
   margin-left: -8px;
 }
 
-/* ── Página do quadro ── */
+/* ── Página do quadro ──
+   Segue a Central de Chamados (17-Kanban.css): .page-header, .page-filters,
+   .hd-kanban-* e .ticket-card. Aqui ficam só as diferenças. */
 .tarefas-ceo {
   max-width: none;
 }
 
-.tarefas-ceo-acoes {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-left: auto;
-}
-
-.tarefa-botao {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 14px;
-  border: 1px solid var(--border-color);
-  border-radius: 10px;
-  background: var(--bg-primary);
-  color: var(--text-primary);
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.tarefa-botao:hover {
-  border-color: var(--brand-gold);
-}
-
-.tarefas-resumo {
-  list-style: none;
-  margin: 0 0 16px;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.tarefas-resumo li,
-.tarefas-resumo button {
-  font-size: 13px;
+.tarefas-ceo-trilha {
+  font-weight: 400;
   color: var(--text-secondary);
-}
-
-.tarefas-resumo li {
-  border: 1px solid var(--glass-border);
-  background: var(--glass-surface);
-  border-radius: 999px;
-  padding: 6px 14px;
-}
-
-.tarefas-resumo button {
-  border: 0;
-  background: none;
-  padding: 0;
-  font-family: inherit;
-  cursor: pointer;
-}
-
-.tarefas-resumo strong {
-  color: var(--text-primary);
-  font-variant-numeric: tabular-nums;
-}
-
-.tarefas-resumo--alerta {
-  border-color: color-mix(in srgb, var(--action-danger) 45%, transparent);
-}
-
-.tarefas-resumo--alerta strong {
-  color: var(--action-danger);
-}
-
-.tarefas-resumo--sinal {
-  border-color: var(--brand-gold);
 }
 
 .tarefas-dica {
-  margin: -8px 0 12px;
+  margin: -8px 20px 14px;
   font-size: 13px;
   color: var(--text-secondary);
 }
 
-/* Quadro: colunas lado a lado, rolando de lado quando não cabem. */
-.tquadro {
-  display: flex;
-  gap: 14px;
-  align-items: flex-start;
-  overflow-x: auto;
-  padding-bottom: 12px;
-  scroll-snap-type: x proximity;
-}
-
-.tcoluna {
-  flex: 0 0 300px;
-  max-width: 85vw;
-  display: flex;
-  flex-direction: column;
-  border-radius: 16px;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  border-top: 3px solid var(--etapa-cor);
-  scroll-snap-align: start;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
-}
-
-.tcoluna--alvo {
-  background: color-mix(in srgb, var(--etapa-cor) 8%, var(--bg-secondary));
-}
-
-.tcoluna-topo {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 12px 8px 14px;
-}
-
-.tcoluna-nome {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
+/* Etapa: bolinha com a cor escolhida em Etapas. */
 .tcoluna-ponto {
   width: 9px;
   height: 9px;
   border-radius: 50%;
   background: var(--etapa-cor);
+  flex-shrink: 0;
 }
 
-.tcoluna-qtd {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-secondary);
-  background: var(--bg-primary);
-  border-radius: 999px;
-  padding: 1px 8px;
-  font-variant-numeric: tabular-nums;
+.tcoluna {
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
 }
 
-.tcoluna-novo {
-  margin-left: auto;
-  width: 30px;
-  height: 30px;
-  display: grid;
-  place-items: center;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: var(--text-secondary);
-  font-size: 16px;
-  cursor: pointer;
-}
-
-.tcoluna-novo:hover {
-  background: var(--bg-primary);
-  color: var(--text-primary);
+/* Coluna que vai receber o card arrastado. */
+.tcoluna--alvo {
+  border-color: var(--etapa-cor);
+  background: color-mix(in srgb, var(--etapa-cor) 6%, var(--bg-primary));
 }
 
 .tcoluna-cards {
   list-style: none;
   margin: 0;
-  padding: 4px 10px 12px;
+}
+
+.tcoluna-cards .hd-kanban-empty {
+  border: 1px dashed var(--border-color);
+}
+
+/* Card: o desenho vem de .ticket-card; o <button> só perde o visual nativo. */
+.tcard-item {
+  list-style: none;
+  flex-shrink: 0;
+}
+
+.tcard-item--fantasma {
+  opacity: 0.35;
+}
+
+.tcard {
+  width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  min-height: 80px;
-}
-
-.tcoluna-vazia {
-  padding: 18px 8px;
-  border: 1px dashed var(--border-color);
-  border-radius: 10px;
-  text-align: center;
-  font-size: 13px;
-  color: var(--text-secondary);
-}
-
-/* Card */
-.tcard {
-  list-style: none;
-  border-radius: 12px;
-  background: var(--bg-primary);
-  border: 1px solid var(--border-color);
-  border-left: 3px solid var(--prioridade-cor);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  padding: 0;
+  font-family: inherit;
+  text-align: left;
+  color: var(--text-primary);
   touch-action: manipulation;
+}
+
+.tcard:focus-visible {
+  outline: 2px solid var(--brand-gold);
+  outline-offset: 2px;
+}
+
+.tcard .ticket-card-title,
+.tcard .ticket-card-desc {
+  display: block;
+  overflow-wrap: break-word;
 }
 
 .tcard--baixa {
@@ -346,16 +232,14 @@
   --prioridade-cor: var(--prioridade-urgente);
 }
 
+/* Faixa do topo na cor da prioridade. */
+.tcard-faixa {
+  display: block;
+  background: var(--prioridade-cor);
+}
+
 .tcard--atrasado {
-  border-color: color-mix(in srgb, var(--action-danger) 40%, var(--border-color));
-}
-
-.tcard:hover {
-  border-color: var(--brand-gold);
-}
-
-.tcard--fantasma {
-  opacity: 0.35;
+  border-color: color-mix(in srgb, var(--action-danger) 45%, var(--glass-border));
 }
 
 .tcard--erguido {
@@ -364,48 +248,45 @@
   cursor: grabbing;
 }
 
-.tcard-botao {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px;
-  border: 0;
-  border-radius: 12px;
-  background: none;
-  color: var(--text-primary);
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
+/* Prioridade como o tipo do chamado: só o ícone leva a cor. */
+.tcard-prioridade {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-secondary);
 }
 
-.tcard-topo {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+.tcard-prioridade-icone {
+  color: var(--prioridade-cor);
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+.tcard-sinal-linha {
+  display: block;
+  padding: 0 12px 8px;
+}
+
+/* Rodapé quebra em duas linhas quando a coluna é estreita, em vez de cortar
+   o prazo. */
+.tcard .ticket-card-footer {
   flex-wrap: wrap;
 }
 
-.tcard-titulo {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.4;
-  overflow-wrap: break-word;
-}
-
-.tcard-rodape {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 26px;
+.tcard-sem-responsavel {
+  font-size: 12px;
+  color: var(--text-secondary);
 }
 
 .tcard-metas {
   display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
-  gap: 10px;
+  gap: 4px 10px;
   margin-left: auto;
 }
 
@@ -422,7 +303,15 @@
   color: var(--action-primary);
 }
 
-/* Arquivados */
+/* Arquivadas */
+.tarefas-arquivados {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 0 20px 24px;
+}
+
+/* Linhas de lista (arquivadas e Minhas Tarefas) */
 .tarefas-lista,
 .minhas-tarefas-lista {
   list-style: none;
@@ -470,30 +359,40 @@
 }
 
 /* ── Minhas Tarefas ── */
+.minhas-tarefas-intro {
+  margin: -8px 20px 18px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.minhas-tarefas-conteudo {
+  padding: 0 20px 24px;
+}
+
 .minhas-tarefas-grupo + .minhas-tarefas-grupo {
   margin-top: 26px;
 }
 
-.minhas-tarefas-grupo h3 {
+.minhas-tarefas-grupo h2 {
   display: flex;
   align-items: center;
   gap: 8px;
   margin: 0 0 10px;
-  font-size: 16px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
 }
 
-.minhas-tarefas-grupo h3 span {
+.minhas-tarefas-grupo h2 span {
   font-size: 12px;
-  font-weight: 600;
-  border-radius: 999px;
-  padding: 2px 8px;
-  background: var(--brand-gold-soft);
-  color: var(--brand-gold-text);
-}
-
-.minhas-tarefas-vazio {
-  padding: 32px 0;
+  font-weight: 700;
+  min-width: 26px;
   text-align: center;
+  border-radius: 999px;
+  padding: 2px 9px;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
 }
 
 .minha-tarefa--atrasada {
@@ -518,36 +417,49 @@
   flex-shrink: 0;
 }
 
-/* ── Janela da tarefa ── */
-.modal-content.tarefa-modal {
-  max-width: 980px;
-}
-
+/* ── Janela da tarefa ──
+   Mesmo desenho da janela do chamado (.detail-ticket-modal): barra com os
+   selos, conteúdo à esquerda, dados e ações à direita. */
 .modal-content.tarefa-modal--form {
   max-width: 640px;
 }
 
-.tarefa-topo {
+.tarefa-detalhe-selos {
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tarefa-detalhe-aviso {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding-right: 36px;
-  margin-bottom: 18px;
+  padding: 32px 24px;
+  color: var(--text-secondary);
 }
 
-.tarefa-selos {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.tarefa-titulo {
+.tarefa-detalhe-aviso p {
   margin: 0;
-  font-size: 22px;
-  line-height: 1.3;
-  color: var(--text-primary);
-  overflow-wrap: break-word;
+}
+
+.tarefa-detalhe-esquerda {
+  gap: 22px;
+}
+
+.tarefa-detalhe-cabeca {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tarefa-detalhe-conteudo {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+
+.tarefa-detalhe-direita {
+  gap: 18px;
 }
 
 .tarefa-aviso-sinal {
@@ -563,47 +475,23 @@
   font-weight: 600;
 }
 
-.tarefa-corpo {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
-  gap: 24px;
-  align-items: start;
-}
-
-.tarefa-principal {
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
-  min-width: 0;
-}
-
-.tarefa-secao h3 {
-  margin: 0 0 10px;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--text-primary);
+.tarefa-aviso-sinal svg {
+  flex-shrink: 0;
 }
 
 .tarefa-secao-topo {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .tarefa-contagem {
   font-size: 12px;
+  font-weight: 400;
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
-}
-
-.tarefa-descricao {
-  margin: 0;
-  font-size: 14.5px;
-  line-height: 1.6;
-  white-space: pre-line;
-  overflow-wrap: break-word;
-  color: var(--text-primary);
 }
 
 .tarefa-descricao a,
@@ -679,13 +567,39 @@
 
 .tarefa-check-novo {
   display: flex;
+  align-items: center;
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 6px;
+  padding: 4px 4px 4px 12px;
+  border: 1px dashed var(--border-color);
+  border-radius: 10px;
 }
 
-.tarefa-check-novo .form-input {
+.tarefa-check-novo:focus-within {
+  border-style: solid;
+  border-color: var(--brand-gold);
+}
+
+.tarefa-check-novo-icone {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+
+.tarefa-check-novo-campo {
   flex: 1;
   min-width: 0;
+  min-height: 34px;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+.form-button.tarefa-check-novo-botao {
+  padding: 6px 12px;
+  font-size: 13px;
 }
 
 .tarefa-icone-acao {
@@ -712,23 +626,26 @@
 
 /* Comentários */
 .tarefa-abas {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 10px;
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-secondary);
 }
 
 .tarefa-aba {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
-  padding: 0 12px;
-  border: 1px solid var(--border-color);
-  border-radius: 999px;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
   background: none;
   color: var(--text-secondary);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -737,29 +654,43 @@
   font-size: 11px;
   padding: 0 6px;
   border-radius: 999px;
-  background: var(--bg-secondary);
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  font-variant-numeric: tabular-nums;
 }
 
 .tarefa-aba--ativa {
-  border-color: var(--brand-gold);
+  background: var(--bg-primary);
   color: var(--text-primary);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.tarefa-aba--interno.tarefa-aba--ativa {
+  background: var(--brand-black);
+  color: var(--brand-gold-on-dark);
 }
 
 .tarefa-aviso-visibilidade {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 0 0 12px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  background: var(--bg-secondary);
+  margin: 0;
   font-size: 12.5px;
   color: var(--text-secondary);
 }
 
+.tarefa-aviso-visibilidade svg {
+  flex-shrink: 0;
+}
+
 .tarefa-aviso-visibilidade--interno {
+  padding: 8px 12px;
+  border-radius: 10px;
   background: var(--brand-black);
   color: var(--brand-gold-on-dark);
+}
+
+.tarefa-comentarios-vazio {
+  padding: 14px 0;
 }
 
 .tarefa-comentarios {
@@ -874,16 +805,48 @@
 }
 
 /* Histórico */
+.tarefa-historico {
+  padding-top: 16px;
+  border-top: 1px solid var(--border-color);
+}
+
 .tarefa-historico summary {
-  font-size: 14px;
-  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  list-style: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
   cursor: pointer;
+}
+
+.tarefa-historico summary::-webkit-details-marker {
+  display: none;
+}
+
+.tarefa-historico summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-left: 4px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 0.15s ease;
+}
+
+.tarefa-historico[open] summary::after {
+  transform: rotate(225deg);
+}
+
+.tarefa-historico summary:hover {
   color: var(--text-primary);
 }
 
 .tarefa-historico ol {
   list-style: none;
-  margin: 10px 0 0;
+  margin: 12px 0 0;
   padding: 0 0 0 12px;
   border-left: 2px solid var(--border-color);
   display: flex;
@@ -902,36 +865,14 @@
   font-size: 11.5px;
 }
 
-/* Lateral */
-.tarefa-lateral {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  padding: 16px;
-  border-radius: 14px;
-  background: var(--bg-secondary);
-}
-
+/* Coluna da direita */
 .tarefa-campo {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.tarefa-campo > label,
-.tarefa-campo-rotulo,
-.tarefa-dados dt {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
-}
-
-.tarefa-campo .form-select {
+.tarefa-detalhe-direita .form-select {
   flex: none;
   width: 100%;
 }
@@ -942,36 +883,12 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-}
-
-.tarefa-pessoas li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 14px;
-}
-
-.tarefa-pessoas small {
-  display: block;
-  font-size: 12px;
-  color: var(--text-secondary);
-}
-
-.tarefa-dados {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
   gap: 10px;
 }
 
-.tarefa-dados dd {
-  margin: 2px 0 0;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
-  color: var(--text-primary);
+/* Os dados ficam no meio da coluna, não empurrados para o fim. */
+.ticket-modal-meta.tarefa-meta {
+  margin-top: 0;
 }
 
 .tarefa-dado--vencido {
@@ -1000,10 +917,10 @@
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  padding: 6px 8px;
-  border: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border-color);
   border-radius: 8px;
-  background: none;
+  background: var(--bg-primary);
   color: var(--text-primary);
   font-family: inherit;
   font-size: 13px;
@@ -1012,12 +929,20 @@
 }
 
 .tarefa-anexo:hover {
-  background: var(--bg-primary);
+  border-color: var(--brand-gold);
 }
 
 .tarefa-anexo svg {
   margin-top: 2px;
   flex-shrink: 0;
+  color: var(--text-secondary);
+}
+
+.tarefa-anexo .tarefa-anexo-baixar {
+  margin-left: auto;
+}
+
+.tarefa-anexo:hover .tarefa-anexo-baixar {
   color: var(--brand-gold-text);
 }
 
@@ -1039,15 +964,16 @@
   gap: 8px;
   min-height: 38px;
   border: 1px dashed var(--border-strong);
-  border-radius: 10px;
+  border-radius: 8px;
   font-size: 13px;
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--text-secondary);
   cursor: pointer;
 }
 
 .tarefa-enviar-anexo:hover {
   border-color: var(--brand-gold);
+  color: var(--text-primary);
 }
 
 .tarefa-enviar-anexo--ocupado {
@@ -1055,17 +981,18 @@
   cursor: progress;
 }
 
-.tarefa-acoes {
-  display: flex;
-  flex-direction: column;
+/* Editar e Arquivar lado a lado, no fim da coluna. */
+.tarefa-detalhe-acoes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
-  padding-top: 14px;
+  margin-top: auto;
+  padding-top: 16px;
   border-top: 1px solid var(--border-color);
 }
 
-.tarefa-acoes .tarefa-botao,
-.tarefa-acoes .form-button {
-  justify-content: center;
+.tarefa-detalhe-acoes > :only-child {
+  grid-column: 1 / -1;
 }
 
 /* ── Formulário de tarefa ── */
@@ -1303,20 +1230,92 @@
 
 /* ── Celular ── */
 @media (max-width: 860px) {
-  .tarefa-corpo {
-    grid-template-columns: minmax(0, 1fr);
+  /* Janela da tarefa numa coluna só, rolando inteira: título, depois a
+     situação e as ações, depois a descrição e a conversa. */
+  .detail-ticket-modal.tarefa-detalhe {
+    width: 100%;
   }
 
-  .tarefa-lateral {
+  .tarefa-detalhe .ticket-modal-topbar {
+    padding: 12px 16px;
+  }
+
+  .tarefa-detalhe-corpo {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .kanban-modal-left.tarefa-detalhe-esquerda {
+    display: contents;
+  }
+
+  .tarefa-detalhe-cabeca {
+    order: 0;
+    padding: 18px 16px 16px;
+    background: var(--bg-primary);
+  }
+
+  .kanban-modal-right.tarefa-detalhe-direita {
+    order: 1;
+    flex: none;
+    overflow: visible;
+    padding: 16px;
+    border-top: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .tarefa-detalhe-conteudo {
+    order: 2;
+    padding: 18px 16px 24px;
+    background: var(--bg-primary);
+  }
+
+  .tarefa-detalhe-acoes {
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 768px) {
+  .minhas-tarefas-intro {
+    margin: 0 0 16px;
+  }
+
+  .minhas-tarefas-conteudo {
+    padding: 0 0 24px;
+  }
+
+  /* "Nova tarefa" ocupa a linha; os outros botões dividem a de baixo. */
+  .tarefas-ceo .page-actions {
+    flex-wrap: wrap;
+  }
+
+  .tarefas-ceo .page-actions .form-button {
     order: -1;
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+
+  /* No celular a tela já carrega ao abrir; "Atualizar" só ocupa espaço. */
+  .tarefas-ceo .page-actions .tarefas-ceo-atualizar {
+    display: none;
+  }
+
+  .tarefas-ceo .page-actions .form-icon-edit {
+    flex: 1 1 0;
+    justify-content: center;
+    white-space: nowrap;
+  }
+
+  .tarefas-dica {
+    margin: 0 0 12px;
+  }
+
+  .tarefas-arquivados {
+    padding: 0 0 24px;
   }
 }
 
 @media (max-width: 600px) {
-  .tcoluna {
-    flex-basis: 82vw;
-  }
-
   .minha-tarefa {
     flex-direction: column;
     align-items: flex-start;
@@ -1324,10 +1323,6 @@
 
   .minha-tarefa-metas {
     flex-wrap: wrap;
-  }
-
-  .tarefa-titulo {
-    font-size: 19px;
   }
 
   .etapas-final {
@@ -1343,4 +1338,11 @@
   .tcard--erguido {
     transform: none;
   }
+}
+
+/* Número da tarefa ao lado do título nas listas. */
+.tarefas-lista-texto .ticket-card-id,
+.minha-tarefa-texto .ticket-card-id {
+  display: inline;
+  font-weight: 400;
 }

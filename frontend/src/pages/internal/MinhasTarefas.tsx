@@ -67,7 +67,9 @@ const MinhasTarefas: React.FC = () => {
                 </span>
               )}
             </span>
-            <strong>{t.titulo}</strong>
+            <strong>
+              <span className="ticket-card-id">#{t.id}</span> {t.titulo}
+            </strong>
           </span>
           <span className="minha-tarefa-metas">
             {t.checklist_total > 0 && (
@@ -95,42 +97,44 @@ const MinhasTarefas: React.FC = () => {
   return (
     <div className="p-2">
       <Menu />
-      <div className="content-area document-center minhas-tarefas">
-        <div className="document-header conteudo-cabecalho">
-          <div>
-            <h2 className="content-title">Minhas Tarefas</h2>
-            <p className="conteudo-subtitulo">
-              Tarefas que a Diretoria delegou a você. Abra uma para comentar, marcar o checklist e avisar quando terminar.
-            </p>
+      <div className="content-area minhas-tarefas">
+        <div className="page-container">
+          <div className="page-header">
+            <h1 className="page-title">Minhas Tarefas</h1>
+          </div>
+          <p className="minhas-tarefas-intro">
+            Tarefas que a Diretoria delegou a você. Abra uma para comentar, marcar o checklist e avisar quando terminar.
+          </p>
+
+          <div className="minhas-tarefas-conteudo">
+            {tarefas === null ? (
+              <LoadingSpinner variant="inline" label="Carregando suas tarefas" />
+            ) : tarefas.length === 0 ? (
+              <div className="hd-kanban-empty">Nenhuma tarefa atribuída a você no momento.</div>
+            ) : (
+              <>
+                <section className="minhas-tarefas-grupo">
+                  <h2>
+                    Em aberto <span>{abertas.length}</span>
+                  </h2>
+                  {abertas.length ? (
+                    <ul className="minhas-tarefas-lista">{abertas.map(linha)}</ul>
+                  ) : (
+                    <p className="tarefa-vazio">Tudo em dia.</p>
+                  )}
+                </section>
+                {concluidas.length > 0 && (
+                  <section className="minhas-tarefas-grupo">
+                    <h2>
+                      Concluídas <span>{concluidas.length}</span>
+                    </h2>
+                    <ul className="minhas-tarefas-lista">{concluidas.map(linha)}</ul>
+                  </section>
+                )}
+              </>
+            )}
           </div>
         </div>
-
-        {tarefas === null ? (
-          <LoadingSpinner variant="inline" label="Carregando suas tarefas" />
-        ) : tarefas.length === 0 ? (
-          <p className="tarefa-vazio minhas-tarefas-vazio">Nenhuma tarefa atribuída a você no momento.</p>
-        ) : (
-          <>
-            <section className="minhas-tarefas-grupo">
-              <h3>
-                Em aberto <span>{abertas.length}</span>
-              </h3>
-              {abertas.length ? (
-                <ul className="minhas-tarefas-lista">{abertas.map(linha)}</ul>
-              ) : (
-                <p className="tarefa-vazio">Tudo em dia.</p>
-              )}
-            </section>
-            {concluidas.length > 0 && (
-              <section className="minhas-tarefas-grupo">
-                <h3>
-                  Concluídas <span>{concluidas.length}</span>
-                </h3>
-                <ul className="minhas-tarefas-lista">{concluidas.map(linha)}</ul>
-              </section>
-            )}
-          </>
-        )}
       </div>
 
       {aberta && (

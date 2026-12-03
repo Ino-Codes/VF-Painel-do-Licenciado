@@ -1,26 +1,32 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import {
-  FiAlertTriangle,
+  FiActivity,
   FiArchive,
+  FiCalendar,
   FiCheck,
   FiCheckCircle,
   FiClock,
   FiDownload,
   FiEdit2,
+  FiEye,
   FiLock,
   FiMessageSquare,
   FiPaperclip,
+  FiPlus,
   FiRotateCcw,
   FiTrash2,
   FiUpload,
+  FiUser,
   FiX,
 } from "react-icons/fi";
+import { IoCloseSharp } from "react-icons/io5";
 import api from "../../api.ts";
 import { useAuth } from "../../context/AuthContext.tsx";
 import Modal from "../ui/Modal.tsx";
 import ConfirmationModal from "../ui/ConfirmationModal.tsx";
 import LoadingSpinner from "../ui/LoadingSpinner.tsx";
+import { saidaAnimada } from "../../utils/animacao.ts";
 import FormTarefa, { DadosTarefa } from "./FormTarefa.tsx";
 import { AvatarPessoa } from "./Pessoas.tsx";
 import {
@@ -35,7 +41,6 @@ import {
   rotuloPrioridade,
   situacaoPrazo,
   tamanhoLegivel,
-  textoPrazo,
 } from "./tarefas.ts";
 
 interface Props {
@@ -121,6 +126,7 @@ const TarefaModal: React.FC<Props> = ({ id, onClose, onMudou, etapas, pessoas = 
   const mover = async (etapaId: number) => {
     try {
       const r = await api.put(`/api/tarefas-ceo/cards/${id}/mover`, { etapa_id: etapaId, ordem: [id] });
+      if (r.data?.etapa_final && !t?.etapa_final) toast.success("Tarefa concluída. Os responsáveis foram avisados.");
       atualizar(r.data);
     } catch (err) {
       erroDaApi(err, "Não foi possível mover.");
@@ -237,21 +243,69 @@ const TarefaModal: React.FC<Props> = ({ id, onClose, onMudou, etapas, pessoas = 
     }
   };
 
+  // ─── Fechar ─────────────────────────────────────────────────────────────────
+
+  // Esc fecha, a não ser que haja uma confirmação por cima, o formulário de
+  // edição aberto ou texto digitado no campo em foco (para não perder o
+  // rascunho de um comentário).
+  useEffect(() => {
+    const aoTeclar = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented || confirmar || editando) return;
+      const alvo = e.target as HTMLInputElement | null;
+      if (alvo && (alvo.tagName === "TEXTAREA" || alvo.tagName === "INPUT") && alvo.value) return;
+      onClose();
+    };
+    document.addEventListener("keydown", aoTeclar);
+    return () => document.removeEventListener("keydown", aoTeclar);
+  }, [confirmar, editando, onClose]);
+
+  // Clique no fundo fecha, mas só se o clique começou no fundo: arrastar para
+  // selecionar um texto e soltar fora da janela não a fecha.
+  const comecouNoFundo = useRef(false);
+
+  const casca = (topo: React.ReactNode, corpo: React.ReactNode) => (
+    <div
+      ref={saidaAnimada}
+      className="modal-overlay"
+      onMouseDown={(e) => (comecouNoFundo.current = e.target === e.currentTarget)}
+      onClick={(e) => {
+        if (comecouNoFundo.current && e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="detail-ticket-modal tarefa-detalhe" role="dialog" aria-modal="true" aria-labelledby="tarefa-detalhe-titulo">
+        <div className="ticket-modal-topbar">
+          <div className="ticket-modal-topbar-left tarefa-detalhe-selos">{topo}</div>
+          <button type="button" className="modal-close-button" onClick={onClose} aria-label="Fechar">
+            <IoCloseSharp aria-hidden="true" />
+          </button>
+        </div>
+        {corpo}
+      </div>
+    </div>
+  );
+
   // ─── Render ─────────────────────────────────────────────────────────────────
 
   if (erro) {
-    return (
-      <Modal onClose={onClose} title="Tarefa" className="tarefa-modal">
-        <p>Não foi possível abrir esta tarefa. Ela pode ter sido arquivada ou você não tem mais acesso.</p>
-      </Modal>
+    return casca(
+      <span className="ticket-modal-id">Tarefa #{id}</span>,
+      <div className="tarefa-detalhe-aviso">
+        <h2 id="tarefa-detalhe-titulo" className="kanban-modal-title">
+          Não foi possível abrir esta tarefa
+        </h2>
+        <p>Ela pode ter sido arquivada ou você não tem mais acesso.</p>
+      </div>,
     );
   }
 
   if (!t) {
-    return (
-      <Modal onClose={onClose} className="tarefa-modal">
+    return casca(
+      <span className="ticket-modal-id" id="tarefa-detalhe-titulo">
+        Tarefa #{id}
+      </span>,
+      <div className="tarefa-detalhe-aviso">
         <LoadingSpinner variant="inline" label="Abrindo a tarefa" />
-      </Modal>
+      </div>,
     );
   }
 
@@ -279,180 +333,193 @@ const TarefaModal: React.FC<Props> = ({ id, onClose, onMudou, etapas, pessoas = 
   const feitos = t.checklist.filter((i) => i.feito).length;
   const comentarios = t.comentarios.filter((c) => (aba === "interno" ? c.interno : !c.interno));
   const arquivada = !!t.arquivado_em;
+  const concluida = !!t.concluido_em;
+  const etapaFinal = etapas?.find((e) => e.final);
   const participantes = [t.criador, ...t.responsaveis].filter(
     (x, i, a): x is Pessoa => !!x && x.id !== user?.id && a.findIndex((y) => y?.id === x.id) === i,
   );
 
   return (
     <>
-      <Modal onClose={onClose} className="tarefa-modal">
-        {/* ── Topo ── */}
-        <header className="tarefa-topo">
-          <div className="tarefa-selos">
-            <span className="tarefa-selo-etapa" style={{ "--etapa-cor": t.etapa_cor } as React.CSSProperties}>
-              {t.etapa_nome}
-            </span>
-            <span className={`tarefa-prioridade tarefa-prioridade--${t.prioridade}`}>{rotuloPrioridade(t.prioridade)}</span>
-            {t.prazo && (
-              <span className={`tarefa-prazo tarefa-prazo--${prazo}`}>
-                <FiClock aria-hidden="true" /> {textoPrazo(t)}
-              </span>
-            )}
-            {arquivada && <span className="tarefa-selo-arquivada">Arquivada</span>}
-          </div>
-          <h2 className="tarefa-titulo">{t.titulo}</h2>
-          {t.sinalizado_em && !t.concluido_em && (
-            <p className="tarefa-aviso-sinal">
-              <FiCheckCircle aria-hidden="true" />
-              {p?.responsavel && !p.gestor
-                ? `Você sinalizou que terminou em ${quando(t.sinalizado_em)}. Aguardando a confirmação.`
-                : `O responsável sinalizou que terminou em ${quando(t.sinalizado_em)}. Confira e mova para a etapa final.`}
-            </p>
-          )}
-        </header>
-
-        <div className="tarefa-corpo">
-          {/* ── Principal ── */}
-          <div className="tarefa-principal">
-            <section className="tarefa-secao">
-              <h3>Descrição</h3>
-              {t.descricao ? (
-                <p className="tarefa-descricao">{comLinks(t.descricao)}</p>
-              ) : (
-                <p className="tarefa-vazio">Sem descrição.</p>
+      {casca(
+        <>
+          <span className="tarefa-selo-etapa" style={{ "--etapa-cor": t.etapa_cor } as React.CSSProperties}>
+            {t.etapa_nome}
+          </span>
+          <span className={`tarefa-prioridade tarefa-prioridade--${t.prioridade}`}>{rotuloPrioridade(t.prioridade)}</span>
+          {arquivada && <span className="tarefa-selo-arquivada">Arquivada</span>}
+          <span className="ticket-modal-id">#{t.id}</span>
+        </>,
+        <div className="ticket-modal-body tarefa-detalhe-corpo">
+          {/* ── Esquerda: o que é a tarefa e a conversa ── */}
+          <div className="kanban-modal-left tarefa-detalhe-esquerda">
+            <div className="tarefa-detalhe-cabeca">
+              <h2 className="kanban-modal-title" id="tarefa-detalhe-titulo">
+                {t.titulo}
+              </h2>
+              {t.sinalizado_em && !concluida && (
+                <p className="tarefa-aviso-sinal">
+                  <FiCheckCircle aria-hidden="true" />
+                  {p?.responsavel && !p.gestor
+                    ? `Você sinalizou que terminou em ${quando(t.sinalizado_em)}. Aguardando a conferência.`
+                    : `O responsável sinalizou que terminou em ${quando(t.sinalizado_em)}. Confira e conclua a tarefa.`}
+                </p>
               )}
-            </section>
+            </div>
 
-            <section className="tarefa-secao">
-              <div className="tarefa-secao-topo">
-                <h3>Checklist</h3>
-                {t.checklist.length > 0 && (
-                  <span className="tarefa-contagem">
-                    {feitos} de {t.checklist.length}
-                  </span>
+            <div className="tarefa-detalhe-conteudo">
+              <div className="ticket-modal-field">
+                <span className="ticket-modal-field-label">Descrição</span>
+                {t.descricao ? (
+                  <p className="kanban-modal-desc tarefa-descricao">{comLinks(t.descricao)}</p>
+                ) : (
+                  <p className="tarefa-vazio">Sem descrição.</p>
                 )}
               </div>
-              {t.checklist.length > 0 && (
-                <div className="tarefa-progresso" aria-hidden="true">
-                  <span className="tarefa-progresso-barra" style={{ "--progresso": `${(feitos / t.checklist.length) * 100}%` } as React.CSSProperties} />
+
+              <section className="ticket-modal-field">
+                <div className="tarefa-secao-topo">
+                  <span className="ticket-modal-field-label">Checklist</span>
+                  {t.checklist.length > 0 && (
+                    <span className="tarefa-contagem">
+                      {feitos} de {t.checklist.length}
+                    </span>
+                  )}
                 </div>
-              )}
-              {t.checklist.length === 0 && !p?.editor && <p className="tarefa-vazio">Sem itens.</p>}
-              <ul className="tarefa-checklist">
-                {t.checklist.map((item) => (
-                  <li key={item.id} className={item.feito ? "tarefa-check--feito" : undefined}>
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={item.feito}
-                        disabled={!podeParticipar || arquivada}
-                        onChange={(e) => marcar(item.id, e.target.checked)}
-                      />
-                      <span>{item.texto}</span>
-                    </label>
-                    {p?.editor && !arquivada && (
-                      <button
-                        type="button"
-                        className="tarefa-icone-acao"
-                        onClick={() => setConfirmar({ item: item.id })}
-                        aria-label={`Excluir o item ${item.texto}`}
-                      >
-                        <FiX aria-hidden="true" />
+                {t.checklist.length > 0 && (
+                  <div className="tarefa-progresso" aria-hidden="true">
+                    <span
+                      className="tarefa-progresso-barra"
+                      style={{ "--progresso": `${(feitos / t.checklist.length) * 100}%` } as React.CSSProperties}
+                    />
+                  </div>
+                )}
+                {t.checklist.length === 0 && !(p?.editor && !arquivada) && <p className="tarefa-vazio">Sem itens.</p>}
+                {t.checklist.length > 0 && (
+                  <ul className="tarefa-checklist">
+                    {t.checklist.map((item) => (
+                      <li key={item.id} className={item.feito ? "tarefa-check--feito" : undefined}>
+                        <label>
+                          <input
+                            type="checkbox"
+                            checked={item.feito}
+                            disabled={!podeParticipar || arquivada}
+                            onChange={(e) => marcar(item.id, e.target.checked)}
+                          />
+                          <span>{item.texto}</span>
+                        </label>
+                        {p?.editor && !arquivada && (
+                          <button
+                            type="button"
+                            className="tarefa-icone-acao tarefa-icone-acao--perigo"
+                            onClick={() => setConfirmar({ item: item.id })}
+                            aria-label={`Excluir o item ${item.texto}`}
+                            title="Excluir item"
+                          >
+                            <FiX aria-hidden="true" />
+                          </button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {p?.editor && !arquivada && (
+                  <form className="tarefa-check-novo" onSubmit={adicionarItem}>
+                    <FiPlus aria-hidden="true" className="tarefa-check-novo-icone" />
+                    <input
+                      type="text"
+                      className="tarefa-check-novo-campo"
+                      placeholder="Adicionar item e teclar Enter"
+                      aria-label="Novo item do checklist"
+                      maxLength={300}
+                      value={novoItem}
+                      onChange={(e) => setNovoItem(e.target.value)}
+                    />
+                    {novoItem.trim() && (
+                      <button type="submit" className="form-button form-button--add tarefa-check-novo-botao">
+                        Adicionar
                       </button>
                     )}
-                  </li>
-                ))}
-              </ul>
-              {p?.editor && !arquivada && (
-                <form className="tarefa-check-novo" onSubmit={adicionarItem}>
-                  <input
-                    type="text"
-                    className="form-input"
-                    placeholder="Adicionar item"
-                    aria-label="Novo item do checklist"
-                    maxLength={300}
-                    value={novoItem}
-                    onChange={(e) => setNovoItem(e.target.value)}
-                  />
-                  <button type="submit" className="form-button" disabled={!novoItem.trim()}>
-                    Adicionar
-                  </button>
-                </form>
-              )}
-            </section>
-
-            <section className="tarefa-secao">
-              <div className="tarefa-secao-topo">
-                <h3>Comentários</h3>
-              </div>
-              {p?.gestor && (
-                <div className="tarefa-abas" role="tablist" aria-label="Tipo de comentário">
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={aba === "conversa"}
-                    className={`tarefa-aba${aba === "conversa" ? " tarefa-aba--ativa" : ""}`}
-                    onClick={() => setAba("conversa")}
-                  >
-                    <FiMessageSquare aria-hidden="true" /> Conversa
-                    <span>{t.comentarios.filter((c) => !c.interno).length}</span>
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={aba === "interno"}
-                    className={`tarefa-aba${aba === "interno" ? " tarefa-aba--ativa" : ""}`}
-                    onClick={() => setAba("interno")}
-                  >
-                    <FiLock aria-hidden="true" /> Notas internas
-                    <span>{t.comentarios.filter((c) => c.interno).length}</span>
-                  </button>
-                </div>
-              )}
-              <p className={`tarefa-aviso-visibilidade${aba === "interno" ? " tarefa-aviso-visibilidade--interno" : ""}`}>
-                {aba === "interno" ? (
-                  <>
-                    <FiLock aria-hidden="true" /> Só a Diretoria vê estas notas. Os responsáveis não têm acesso.
-                  </>
-                ) : (
-                  <>
-                    <FiMessageSquare aria-hidden="true" /> Quem delegou e os responsáveis veem todos os comentários desta
-                    conversa.
-                  </>
+                  </form>
                 )}
-              </p>
-              <ListaDeComentarios comentarios={comentarios} meuId={user?.id} />
-              {podeParticipar && !arquivada && (
-                <NovoComentario
-                  // Rascunho separado por aba: o que foi escrito para a
-                  // conversa não vira nota interna (nem o contrário).
-                  key={aba}
-                  cardId={t.id}
-                  interno={aba === "interno"}
-                  participantes={aba === "interno" ? participantes.filter((x) => x.id === t.criado_por) : participantes}
-                  onEnviado={(c) => setT((x) => x && { ...x, comentarios: [...x.comentarios, c] })}
-                />
-              )}
-            </section>
+              </section>
 
-            <details className="tarefa-secao tarefa-historico">
-              <summary>Histórico ({t.eventos.length})</summary>
-              <ol>
-                {t.eventos.map((ev) => (
-                  <li key={ev.id}>
-                    <strong>{ev.user_nome || "Alguém"}</strong> {ev.descricao}
-                    <time dateTime={ev.created_at}>{quando(ev.created_at)}</time>
-                  </li>
-                ))}
-              </ol>
-            </details>
+              <section className="ticket-modal-field tarefa-conversa">
+                <div className="tarefa-secao-topo">
+                  <span className="ticket-modal-field-label">Comentários</span>
+                  {p?.gestor && (
+                    <div className="tarefa-abas" role="tablist" aria-label="Tipo de comentário">
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={aba === "conversa"}
+                        className={`tarefa-aba${aba === "conversa" ? " tarefa-aba--ativa" : ""}`}
+                        onClick={() => setAba("conversa")}
+                      >
+                        <FiMessageSquare aria-hidden="true" /> Conversa
+                        <span>{t.comentarios.filter((c) => !c.interno).length}</span>
+                      </button>
+                      <button
+                        type="button"
+                        role="tab"
+                        aria-selected={aba === "interno"}
+                        className={`tarefa-aba tarefa-aba--interno${aba === "interno" ? " tarefa-aba--ativa" : ""}`}
+                        onClick={() => setAba("interno")}
+                      >
+                        <FiLock aria-hidden="true" /> Notas internas
+                        <span>{t.comentarios.filter((c) => c.interno).length}</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+                <p className={`tarefa-aviso-visibilidade${aba === "interno" ? " tarefa-aviso-visibilidade--interno" : ""}`}>
+                  {aba === "interno" ? (
+                    <>
+                      <FiLock aria-hidden="true" /> Só a Diretoria vê estas notas. Os responsáveis não têm acesso.
+                    </>
+                  ) : (
+                    <>
+                      <FiEye aria-hidden="true" /> Quem delegou e os responsáveis veem todos os comentários desta conversa.
+                    </>
+                  )}
+                </p>
+                <ListaDeComentarios comentarios={comentarios} meuId={user?.id} interno={aba === "interno"} />
+                {podeParticipar && !arquivada && (
+                  <NovoComentario
+                    // Rascunho separado por aba: o que foi escrito para a
+                    // conversa não vira nota interna (nem o contrário).
+                    key={aba}
+                    cardId={t.id}
+                    interno={aba === "interno"}
+                    participantes={aba === "interno" ? participantes.filter((x) => x.id === t.criado_por) : participantes}
+                    onEnviado={(c) => setT((x) => x && { ...x, comentarios: [...x.comentarios, c] })}
+                  />
+                )}
+              </section>
+
+              <details className="tarefa-historico">
+                <summary>
+                  <FiActivity aria-hidden="true" /> Histórico <span className="tarefa-contagem">({t.eventos.length})</span>
+                </summary>
+                <ol>
+                  {t.eventos.map((ev) => (
+                    <li key={ev.id}>
+                      <strong>{ev.user_nome || "Alguém"}</strong> {ev.descricao}
+                      <time dateTime={ev.created_at}>{quando(ev.created_at)}</time>
+                    </li>
+                  ))}
+                </ol>
+              </details>
+            </div>
           </div>
 
-          {/* ── Lateral ── */}
-          <aside className="tarefa-lateral">
+          {/* ── Direita: situação, pessoas, dados e ações ── */}
+          <div className="kanban-modal-right tarefa-detalhe-direita">
             {p?.editor && etapas && !arquivada && (
-              <div className="tarefa-campo">
-                <label htmlFor="tarefa-mover">Mover para</label>
+              <div className="kanban-classificacao">
+                <label className="kanban-modal-resolution-label" htmlFor="tarefa-mover">
+                  Etapa
+                </label>
                 <select
                   id="tarefa-mover"
                   className="form-select"
@@ -468,18 +535,39 @@ const TarefaModal: React.FC<Props> = ({ id, onClose, onMudou, etapas, pessoas = 
               </div>
             )}
 
+            {p?.editor && !arquivada && !concluida && etapaFinal && (
+              <button type="button" className="ticket-modal-action-btn btn-icon-text" onClick={() => mover(etapaFinal.id)}>
+                <FiCheckCircle aria-hidden="true" />
+                {t.sinalizado_em ? "Conferir e concluir" : "Concluir tarefa"}
+              </button>
+            )}
+
+            {p?.responsavel && !p.editor && !concluida && !arquivada && !t.sinalizado_em && (
+              <button type="button" className="ticket-modal-action-btn btn-icon-text" onClick={sinalizar}>
+                <FiCheck aria-hidden="true" /> Sinalizar que terminei
+              </button>
+            )}
+
+            {concluida && (
+              <div className="kanban-modal-concluded">
+                <FiCheckCircle aria-hidden="true" /> Tarefa concluída
+              </div>
+            )}
+
             <div className="tarefa-campo">
-              <span className="tarefa-campo-rotulo">Responsáveis</span>
+              <span className="kanban-modal-resolution-label">Responsáveis</span>
               {t.responsaveis.length === 0 ? (
                 <span className="tarefa-vazio">Ninguém ainda</span>
               ) : (
                 <ul className="tarefa-pessoas">
                   {t.responsaveis.map((r) => (
-                    <li key={r.id}>
+                    <li key={r.id} className="ticket-modal-attendant">
                       <AvatarPessoa pessoa={r} tamanho="m" />
-                      <span>
-                        {r.nome}
-                        {r.setor && <small>{r.setor}</small>}
+                      <span className="ticket-modal-attendant-info">
+                        <span className="ticket-modal-attendant-name">{r.nome}</span>
+                        {(r.cargo || r.setor) && (
+                          <span className="ticket-modal-attendant-label">{[r.cargo, r.setor].filter(Boolean).join(" · ")}</span>
+                        )}
                       </span>
                     </li>
                   ))}
@@ -487,60 +575,68 @@ const TarefaModal: React.FC<Props> = ({ id, onClose, onMudou, etapas, pessoas = 
               )}
             </div>
 
-            <dl className="tarefa-dados">
-              <div>
-                <dt>Prazo</dt>
-                <dd className={prazo === "vencido" ? "tarefa-dado--vencido" : undefined}>
+            <div className="ticket-modal-meta tarefa-meta">
+              <div className="ticket-modal-meta-row">
+                <FiCalendar className="ticket-modal-meta-icon" aria-hidden="true" />
+                <span className="ticket-modal-meta-label">Prazo</span>
+                <span className={`ticket-modal-meta-value${prazo === "vencido" ? " tarefa-dado--vencido" : ""}`}>
                   {t.prazo ? dataBR(t.prazo) : "Sem prazo"}
-                  {prazo === "vencido" && <FiAlertTriangle aria-label="vencido" />}
-                </dd>
+                  {prazo === "vencido" && " (vencido)"}
+                </span>
               </div>
-              <div>
-                <dt>Delegada por</dt>
-                <dd>{t.criador ? nomeCurto(t.criador) : "—"}</dd>
+              <div className="ticket-modal-meta-row">
+                <FiUser className="ticket-modal-meta-icon" aria-hidden="true" />
+                <span className="ticket-modal-meta-label">Delegada por</span>
+                <span className="ticket-modal-meta-value">{t.criador ? nomeCurto(t.criador) : "—"}</span>
               </div>
-              <div>
-                <dt>Criada em</dt>
-                <dd>{quando(t.created_at)}</dd>
+              <div className="ticket-modal-meta-row">
+                <FiClock className="ticket-modal-meta-icon" aria-hidden="true" />
+                <span className="ticket-modal-meta-label">Criada em</span>
+                <span className="ticket-modal-meta-value">{quando(t.created_at)}</span>
               </div>
               {t.concluido_em && (
-                <div>
-                  <dt>Concluída em</dt>
-                  <dd>{quando(t.concluido_em)}</dd>
+                <div className="ticket-modal-meta-row">
+                  <FiCheckCircle className="ticket-modal-meta-icon" aria-hidden="true" />
+                  <span className="ticket-modal-meta-label">Concluída em</span>
+                  <span className="ticket-modal-meta-value">{quando(t.concluido_em)}</span>
                 </div>
               )}
-            </dl>
+            </div>
 
             <div className="tarefa-campo">
-              <span className="tarefa-campo-rotulo">
-                <FiPaperclip aria-hidden="true" /> Anexos
+              <span className="kanban-modal-resolution-label">
+                Anexos {t.anexos.length > 0 && <span className="tarefa-contagem">({t.anexos.length})</span>}
               </span>
-              {t.anexos.length === 0 && <span className="tarefa-vazio">Nenhum arquivo</span>}
-              <ul className="tarefa-anexos">
-                {t.anexos.map((a) => (
-                  <li key={a.id}>
-                    <button type="button" className="tarefa-anexo" onClick={() => baixar(a.id)} title="Baixar">
-                      <FiDownload aria-hidden="true" />
-                      <span>
-                        {a.originalname}
-                        <small>
-                          {[tamanhoLegivel(a.tamanho), a.enviado_por_nome].filter(Boolean).join(" · ")}
-                        </small>
-                      </span>
-                    </button>
-                    {(p?.editor || a.enviado_por === user?.id) && !arquivada && (
-                      <button
-                        type="button"
-                        className="tarefa-icone-acao tarefa-icone-acao--perigo"
-                        onClick={() => setConfirmar({ anexo: a.id, nome: a.originalname })}
-                        aria-label={`Excluir ${a.originalname}`}
-                      >
-                        <FiTrash2 aria-hidden="true" />
+              {t.anexos.length === 0 && !(podeParticipar && !arquivada) && (
+                <span className="tarefa-vazio">Nenhum arquivo</span>
+              )}
+              {t.anexos.length > 0 && (
+                <ul className="tarefa-anexos">
+                  {t.anexos.map((a) => (
+                    <li key={a.id}>
+                      <button type="button" className="tarefa-anexo" onClick={() => baixar(a.id)} title="Baixar">
+                        <FiPaperclip aria-hidden="true" />
+                        <span>
+                          {a.originalname}
+                          <small>{[tamanhoLegivel(a.tamanho), a.enviado_por_nome].filter(Boolean).join(" · ")}</small>
+                        </span>
+                        <FiDownload aria-hidden="true" className="tarefa-anexo-baixar" />
                       </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
+                      {(p?.editor || a.enviado_por === user?.id) && !arquivada && (
+                        <button
+                          type="button"
+                          className="tarefa-icone-acao tarefa-icone-acao--perigo"
+                          onClick={() => setConfirmar({ anexo: a.id, nome: a.originalname })}
+                          aria-label={`Excluir ${a.originalname}`}
+                          title="Excluir anexo"
+                        >
+                          <FiTrash2 aria-hidden="true" />
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
               {podeParticipar && !arquivada && (
                 <label className={`tarefa-enviar-anexo${enviandoAnexo ? " tarefa-enviar-anexo--ocupado" : ""}`}>
                   <FiUpload aria-hidden="true" /> {enviandoAnexo ? "Enviando..." : "Anexar arquivo"}
@@ -549,31 +645,39 @@ const TarefaModal: React.FC<Props> = ({ id, onClose, onMudou, etapas, pessoas = 
               )}
             </div>
 
-            <div className="tarefa-acoes">
-              {p?.responsavel && !t.concluido_em && !t.sinalizado_em && !arquivada && (
-                <button type="button" className="form-button btn-icon-text" onClick={sinalizar}>
-                  <FiCheck aria-hidden="true" /> Sinalizar que terminei
-                </button>
-              )}
-              {p?.editor && !arquivada && (
-                <>
-                  <button type="button" className="tarefa-botao" onClick={() => setEditando(true)}>
-                    <FiEdit2 aria-hidden="true" /> Editar
+            {p?.editor && (
+              <div className="tarefa-detalhe-acoes">
+                {arquivada ? (
+                  <button
+                    type="button"
+                    className="ticket-modal-action-btn ticket-modal-action-btn--secondary btn-icon-text"
+                    onClick={restaurar}
+                  >
+                    <FiRotateCcw aria-hidden="true" /> Restaurar no quadro
                   </button>
-                  <button type="button" className="tarefa-botao" onClick={() => setConfirmar("arquivar")}>
-                    <FiArchive aria-hidden="true" /> Arquivar
-                  </button>
-                </>
-              )}
-              {p?.editor && arquivada && (
-                <button type="button" className="tarefa-botao" onClick={restaurar}>
-                  <FiRotateCcw aria-hidden="true" /> Restaurar no quadro
-                </button>
-              )}
-            </div>
-          </aside>
-        </div>
-      </Modal>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className="ticket-modal-action-btn ticket-modal-action-btn--secondary btn-icon-text"
+                      onClick={() => setEditando(true)}
+                    >
+                      <FiEdit2 aria-hidden="true" /> Editar
+                    </button>
+                    <button
+                      type="button"
+                      className="ticket-modal-action-btn ticket-modal-action-btn--secondary btn-icon-text"
+                      onClick={() => setConfirmar("arquivar")}
+                    >
+                      <FiArchive aria-hidden="true" /> Arquivar
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+          </div>
+        </div>,
+      )}
 
       <ConfirmationModal
         isOpen={confirmar !== null}
@@ -586,7 +690,7 @@ const TarefaModal: React.FC<Props> = ({ id, onClose, onMudou, etapas, pessoas = 
         title={confirmar === "arquivar" ? "Arquivar tarefa" : confirmar && "anexo" in confirmar ? "Excluir anexo" : "Excluir item"}
         message={
           confirmar === "arquivar"
-            ? `Arquivar "${t.titulo}"? Ela sai do quadro e das tarefas dos responsáveis, que serão avisados. Dá para restaurar depois em Arquivados.`
+            ? `Arquivar "${t.titulo}"? Ela sai do quadro e das tarefas dos responsáveis, que serão avisados. Dá para restaurar depois em Arquivadas.`
             : confirmar && "anexo" in confirmar
               ? `Excluir o arquivo "${confirmar.nome}"? Essa ação não pode ser desfeita.`
               : "Excluir este item do checklist?"
@@ -599,19 +703,28 @@ const TarefaModal: React.FC<Props> = ({ id, onClose, onMudou, etapas, pessoas = 
 
 // ─── Comentários ──────────────────────────────────────────────────────────────
 
-const ListaDeComentarios: React.FC<{ comentarios: Comentario[]; meuId?: number }> = ({ comentarios, meuId }) => {
-  const fim = useRef<HTMLLIElement>(null);
+const ListaDeComentarios: React.FC<{ comentarios: Comentario[]; meuId?: number; interno?: boolean }> = ({
+  comentarios,
+  meuId,
+  interno,
+}) => {
+  // Rola só a lista (não a janela) até o comentário mais recente.
+  const lista = useRef<HTMLUListElement>(null);
   useEffect(() => {
-    fim.current?.scrollIntoView?.({ block: "nearest" });
+    if (lista.current) lista.current.scrollTop = lista.current.scrollHeight;
   }, [comentarios.length]);
 
-  if (comentarios.length === 0) return <p className="tarefa-vazio">Nenhum comentário ainda.</p>;
+  if (comentarios.length === 0)
+    return (
+      <p className="tarefa-vazio tarefa-comentarios-vazio">
+        {interno ? "Nenhuma nota interna ainda." : "Nenhum comentário ainda. Comece a conversa abaixo."}
+      </p>
+    );
   return (
-    <ul className="tarefa-comentarios">
-      {comentarios.map((c, i) => (
+    <ul ref={lista} className="tarefa-comentarios">
+      {comentarios.map((c) => (
         <li
           key={c.id}
-          ref={i === comentarios.length - 1 ? fim : undefined}
           className={`tarefa-comentario${c.autor_id === meuId ? " tarefa-comentario--meu" : ""}`}
         >
           <AvatarPessoa pessoa={{ id: c.autor_id || 0, nome: c.autor_nome || "?", avatar_url: c.autor_avatar }} />
@@ -708,7 +821,11 @@ const NovoComentario: React.FC<NovoComentarioProps> = ({ cardId, interno, partic
           onChange={aoDigitar}
           onKeyDown={(e) => {
             if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) enviar();
-            if (e.key === "Escape") setBusca(null);
+            if (e.key === "Escape" && busca !== null) {
+              // Fecha só a lista de menções, não a janela.
+              e.preventDefault();
+              setBusca(null);
+            }
           }}
         />
         {sugestoes.length > 0 && (
