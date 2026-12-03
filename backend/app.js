@@ -189,6 +189,13 @@ const itAssetsRoutes = require("./routes/itAssets.js")(
   logActivity,
   createNotification,
 );
+const tarefasCeoRoutes = require("./routes/tarefasCeo.js")(
+  pool,
+  cloudinary,
+  upload,
+  resend,
+  logActivity,
+);
 const whatsappRoutes = require("./routes/whatsapp.js")(
   pool,
   logActivity,
@@ -227,6 +234,7 @@ app.use("/api/praises", corsRestrito, praisesRoutes);
 app.use("/api/setores", corsRestrito, setoresRoutes);
 app.use("/api/user-certificates", corsRestrito, userCertificatesRoutes);
 app.use("/api/it-assets", corsRestrito, itAssetsRoutes);
+app.use("/api/tarefas-ceo", corsRestrito, tarefasCeoRoutes);
 
 // Webhook do bot de WhatsApp (via Zenvia). Chamada servidor-a-servidor, sem
 // origem de navegador; a autenticidade vem do segredo na URL cadastrada na

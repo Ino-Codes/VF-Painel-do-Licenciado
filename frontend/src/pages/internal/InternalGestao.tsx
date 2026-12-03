@@ -5,7 +5,7 @@ import Menu from "../../components/layout/Menu.tsx";
 import Footer from "../../components/layout/Footer.tsx";
 import { onKeyActivate } from "../../utils/a11y.ts";
 
-import { FaBuilding, FaFileAlt, FaHeadset } from "react-icons/fa";
+import { FaBuilding, FaFileAlt, FaHeadset, FaTasks } from "react-icons/fa";
 import LoadingSpinner from "../../components/ui/LoadingSpinner.tsx";
 
 const InternalGestao: React.FC = () => {
@@ -26,6 +26,12 @@ const InternalGestao: React.FC = () => {
       description: "Acompanhe o andamento dos chamados que você abriu",
       icon: <FaHeadset />,
       path: "/internal/meus-chamados",
+    },
+    {
+      title: "Minhas Tarefas",
+      description: "Tarefas que a Diretoria delegou a você",
+      icon: <FaTasks />,
+      path: "/internal/minhas-tarefas",
     },
     {
       title: "Quem Somos",

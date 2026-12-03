@@ -46,6 +46,9 @@ import Arquivos from "./pages/archives/Arquivos.tsx";
 import SupportWidget from "./components/layout/SupportWidget.tsx";
 import Acompanhar from "./pages/public/Acompanhar.tsx";
 import MeusChamados from "./pages/internal/MeusChamados.tsx";
+import MinhasTarefas from "./pages/internal/MinhasTarefas.tsx";
+import DiretoriaGestao from "./pages/diretoria/DiretoriaGestao.tsx";
+import TarefasCeo from "./pages/diretoria/TarefasCeo.tsx";
 import PraiseWall from "./pages/internal/PraiseWall.tsx";
 import GroupsManagement from "./pages/admin/GroupsManagement.tsx";
 import ProtectedRoute from "./components/auth/ProtectedRoute.tsx";
@@ -72,6 +75,7 @@ import "./styles/19-Tracking.css";
 import "./styles/20-Brand.css";
 import "./styles/21-Praises.css";
 import "./styles/22-Inventario.css";
+import "./styles/23-TarefasCeo.css";
 
 const AppRouter: React.FC = () => {
   return (
@@ -232,6 +236,31 @@ const AppRouter: React.FC = () => {
             element={
               <ProtectedRoute permission="internal_access">
                 <MeusChamados />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/internal/minhas-tarefas"
+            element={
+              <ProtectedRoute permission="internal_access">
+                <MinhasTarefas />
+              </ProtectedRoute>
+            }
+          />
+          {/* Diretoria */}
+          <Route
+            path="/diretoria"
+            element={
+              <ProtectedRoute permission="tarefas_ceo.view">
+                <DiretoriaGestao />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/diretoria/tarefas-ceo"
+            element={
+              <ProtectedRoute permission="tarefas_ceo.view">
+                <TarefasCeo />
               </ProtectedRoute>
             }
           />

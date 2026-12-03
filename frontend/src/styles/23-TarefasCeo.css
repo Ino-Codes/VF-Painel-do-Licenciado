@@ -1,0 +1,1346 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   Tarefas CEO (Diretoria) e Minhas Tarefas (Área Interna)
+   TarefasCeo.tsx, MinhasTarefas.tsx e components/tarefasCeo/*
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Selos compartilhados ── */
+.tarefa-prioridade {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  border-radius: 999px;
+  padding: 2px 8px;
+  color: var(--prioridade-cor);
+  background: color-mix(in srgb, var(--prioridade-cor) 14%, transparent);
+}
+
+.tarefa-prioridade--baixa {
+  --prioridade-cor: var(--prioridade-baixa);
+}
+
+.tarefa-prioridade--media {
+  --prioridade-cor: var(--prioridade-media);
+}
+
+.tarefa-prioridade--alta {
+  --prioridade-cor: var(--prioridade-alta);
+}
+
+.tarefa-prioridade--urgente {
+  --prioridade-cor: var(--prioridade-urgente);
+}
+
+.tarefa-prazo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.tarefa-prazo--proximo {
+  color: var(--prazo-proximo);
+}
+
+.tarefa-prazo--vencido {
+  color: var(--action-danger);
+}
+
+.tarefa-selo-etapa {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 999px;
+  padding: 3px 10px;
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--etapa-cor) 16%, transparent);
+}
+
+.tarefa-selo-etapa::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--etapa-cor);
+}
+
+.tarefa-selo-arquivada {
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 999px;
+  padding: 3px 10px;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+}
+
+.tcard-sinal {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--brand-gold-text);
+  background: var(--brand-gold-soft);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+.tarefa-vazio {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+/* ── Avatares ── */
+.tarefa-avatar {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 2px solid var(--bg-primary);
+  box-sizing: border-box;
+}
+
+.tarefa-avatar--p {
+  width: 26px;
+  height: 26px;
+  font-size: 10px;
+}
+
+.tarefa-avatar--m {
+  width: 34px;
+  height: 34px;
+  font-size: 12px;
+}
+
+.tarefa-avatar--iniciais,
+.tarefa-avatar--extra {
+  background: var(--brand-black);
+  color: var(--brand-gold-on-dark);
+  font-weight: 700;
+}
+
+.tarefa-pilha {
+  display: inline-flex;
+}
+
+.tarefa-pilha .tarefa-avatar + .tarefa-avatar {
+  margin-left: -8px;
+}
+
+/* ── Página do quadro ── */
+.tarefas-ceo {
+  max-width: none;
+}
+
+.tarefas-ceo-acoes {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+.tarefa-botao {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tarefa-botao:hover {
+  border-color: var(--brand-gold);
+}
+
+.tarefas-resumo {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tarefas-resumo li,
+.tarefas-resumo button {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.tarefas-resumo li {
+  border: 1px solid var(--glass-border);
+  background: var(--glass-surface);
+  border-radius: 999px;
+  padding: 6px 14px;
+}
+
+.tarefas-resumo button {
+  border: 0;
+  background: none;
+  padding: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.tarefas-resumo strong {
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.tarefas-resumo--alerta {
+  border-color: color-mix(in srgb, var(--action-danger) 45%, transparent);
+}
+
+.tarefas-resumo--alerta strong {
+  color: var(--action-danger);
+}
+
+.tarefas-resumo--sinal {
+  border-color: var(--brand-gold);
+}
+
+.tarefas-dica {
+  margin: -8px 0 12px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+/* Quadro: colunas lado a lado, rolando de lado quando não cabem. */
+.tquadro {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  overflow-x: auto;
+  padding-bottom: 12px;
+  scroll-snap-type: x proximity;
+}
+
+.tcoluna {
+  flex: 0 0 300px;
+  max-width: 85vw;
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-top: 3px solid var(--etapa-cor);
+  scroll-snap-align: start;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.tcoluna--alvo {
+  background: color-mix(in srgb, var(--etapa-cor) 8%, var(--bg-secondary));
+}
+
+.tcoluna-topo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 12px 8px 14px;
+}
+
+.tcoluna-nome {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.tcoluna-ponto {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--etapa-cor);
+}
+
+.tcoluna-qtd {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--bg-primary);
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tcoluna-novo {
+  margin-left: auto;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-secondary);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.tcoluna-novo:hover {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+.tcoluna-cards {
+  list-style: none;
+  margin: 0;
+  padding: 4px 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 80px;
+}
+
+.tcoluna-vazia {
+  padding: 18px 8px;
+  border: 1px dashed var(--border-color);
+  border-radius: 10px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+/* Card */
+.tcard {
+  list-style: none;
+  border-radius: 12px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  border-left: 3px solid var(--prioridade-cor);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  touch-action: manipulation;
+}
+
+.tcard--baixa {
+  --prioridade-cor: var(--prioridade-baixa);
+}
+
+.tcard--media {
+  --prioridade-cor: var(--prioridade-media);
+}
+
+.tcard--alta {
+  --prioridade-cor: var(--prioridade-alta);
+}
+
+.tcard--urgente {
+  --prioridade-cor: var(--prioridade-urgente);
+}
+
+.tcard--atrasado {
+  border-color: color-mix(in srgb, var(--action-danger) 40%, var(--border-color));
+}
+
+.tcard:hover {
+  border-color: var(--brand-gold);
+}
+
+.tcard--fantasma {
+  opacity: 0.35;
+}
+
+.tcard--erguido {
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.22);
+  transform: rotate(1.5deg);
+  cursor: grabbing;
+}
+
+.tcard-botao {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--text-primary);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tcard-topo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tcard-titulo {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: break-word;
+}
+
+.tcard-rodape {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 26px;
+}
+
+.tcard-metas {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.tcard-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.tcard-meta--completo {
+  color: var(--action-primary);
+}
+
+/* Arquivados */
+.tarefas-lista,
+.minhas-tarefas-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tarefas-lista-item,
+.minha-tarefa {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  background: var(--glass-surface);
+  box-shadow: var(--glass-shadow);
+  color: var(--text-primary);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tarefas-lista-item:hover,
+.minha-tarefa:hover {
+  border-color: var(--brand-gold);
+}
+
+.tarefas-lista-texto,
+.minha-tarefa-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.tarefas-lista-texto small {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+/* ── Minhas Tarefas ── */
+.minhas-tarefas-grupo + .minhas-tarefas-grupo {
+  margin-top: 26px;
+}
+
+.minhas-tarefas-grupo h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+
+.minhas-tarefas-grupo h3 span {
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 999px;
+  padding: 2px 8px;
+  background: var(--brand-gold-soft);
+  color: var(--brand-gold-text);
+}
+
+.minhas-tarefas-vazio {
+  padding: 32px 0;
+  text-align: center;
+}
+
+.minha-tarefa--atrasada {
+  border-color: color-mix(in srgb, var(--action-danger) 40%, var(--glass-border));
+}
+
+.minha-tarefa-selos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.minha-tarefa-texto strong {
+  font-size: 15px;
+  overflow-wrap: break-word;
+}
+
+.minha-tarefa-metas {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+/* ── Janela da tarefa ── */
+.modal-content.tarefa-modal {
+  max-width: 980px;
+}
+
+.modal-content.tarefa-modal--form {
+  max-width: 640px;
+}
+
+.tarefa-topo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 36px;
+  margin-bottom: 18px;
+}
+
+.tarefa-selos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tarefa-titulo {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.3;
+  color: var(--text-primary);
+  overflow-wrap: break-word;
+}
+
+.tarefa-aviso-sinal {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--brand-gold-soft);
+  color: var(--brand-gold-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.tarefa-corpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 24px;
+  align-items: start;
+}
+
+.tarefa-principal {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  min-width: 0;
+}
+
+.tarefa-secao h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.tarefa-secao-topo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tarefa-contagem {
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.tarefa-descricao {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.6;
+  white-space: pre-line;
+  overflow-wrap: break-word;
+  color: var(--text-primary);
+}
+
+.tarefa-descricao a,
+.tarefa-comentario p a {
+  color: var(--brand-gold-text);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
+/* Checklist */
+.tarefa-progresso {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border-color);
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+
+.tarefa-progresso-barra {
+  display: block;
+  height: 100%;
+  width: var(--progresso);
+  background: var(--brand-gold);
+  border-radius: 3px;
+  transition: width 0.3s ease;
+}
+
+.tarefa-checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tarefa-checklist li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 8px;
+  padding: 2px 4px;
+}
+
+.tarefa-checklist li:hover {
+  background: var(--bg-secondary);
+}
+
+.tarefa-checklist label {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 36px;
+  padding-top: 8px;
+  font-size: 14px;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.tarefa-checklist input {
+  width: 17px;
+  height: 17px;
+  margin: 1px 0 0;
+  accent-color: var(--brand-gold);
+  flex-shrink: 0;
+}
+
+.tarefa-check--feito label span {
+  color: var(--text-secondary);
+  text-decoration: line-through;
+}
+
+.tarefa-check-novo {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.tarefa-check-novo .form-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.tarefa-icone-acao {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.tarefa-icone-acao:hover {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+.tarefa-icone-acao--perigo:hover {
+  color: var(--action-danger);
+}
+
+/* Comentários */
+.tarefa-abas {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.tarefa-aba {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: none;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tarefa-aba span {
+  font-size: 11px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--bg-secondary);
+}
+
+.tarefa-aba--ativa {
+  border-color: var(--brand-gold);
+  color: var(--text-primary);
+}
+
+.tarefa-aviso-visibilidade {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--bg-secondary);
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.tarefa-aviso-visibilidade--interno {
+  background: var(--brand-black);
+  color: var(--brand-gold-on-dark);
+}
+
+.tarefa-comentarios {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.tarefa-comentario {
+  display: flex;
+  gap: 10px;
+}
+
+.tarefa-comentario > div {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg-secondary);
+}
+
+.tarefa-comentario--meu > div {
+  background: var(--brand-gold-soft);
+}
+
+.tarefa-comentario-autor {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 13px;
+}
+
+.tarefa-comentario-autor time {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.tarefa-comentario p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: break-word;
+}
+
+.tarefa-novo-comentario {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tarefa-novo-comentario-campo {
+  position: relative;
+}
+
+.tarefa-novo-comentario textarea {
+  width: 100%;
+  resize: vertical;
+  font-family: inherit;
+  line-height: 1.5;
+}
+
+.tarefa-novo-comentario--interno textarea {
+  border-color: var(--brand-gold);
+}
+
+.tarefa-novo-comentario-rodape {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tarefa-novo-comentario-rodape small {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.tarefa-mencoes {
+  position: absolute;
+  left: 8px;
+  bottom: calc(100% + 4px);
+  z-index: 5;
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  min-width: 220px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-primary);
+  box-shadow: var(--box-shadow);
+}
+
+.tarefa-mencoes li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.tarefa-mencoes li:hover {
+  background: var(--brand-gold-soft);
+}
+
+/* Histórico */
+.tarefa-historico summary {
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  color: var(--text-primary);
+}
+
+.tarefa-historico ol {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0 0 0 12px;
+  border-left: 2px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.tarefa-historico strong {
+  color: var(--text-primary);
+}
+
+.tarefa-historico time {
+  display: block;
+  font-size: 11.5px;
+}
+
+/* Lateral */
+.tarefa-lateral {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--bg-secondary);
+}
+
+.tarefa-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tarefa-campo > label,
+.tarefa-campo-rotulo,
+.tarefa-dados dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.tarefa-campo .form-select {
+  flex: none;
+  width: 100%;
+}
+
+.tarefa-pessoas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tarefa-pessoas li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.tarefa-pessoas small {
+  display: block;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.tarefa-dados {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tarefa-dados dd {
+  margin: 2px 0 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.tarefa-dado--vencido {
+  color: var(--action-danger);
+  font-weight: 600;
+}
+
+.tarefa-anexos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tarefa-anexos li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tarefa-anexo {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tarefa-anexo:hover {
+  background: var(--bg-primary);
+}
+
+.tarefa-anexo svg {
+  margin-top: 2px;
+  flex-shrink: 0;
+  color: var(--brand-gold-text);
+}
+
+.tarefa-anexo span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.tarefa-anexo small {
+  display: block;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.tarefa-enviar-anexo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.tarefa-enviar-anexo:hover {
+  border-color: var(--brand-gold);
+}
+
+.tarefa-enviar-anexo--ocupado {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.tarefa-acoes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-color);
+}
+
+.tarefa-acoes .tarefa-botao,
+.tarefa-acoes .form-button {
+  justify-content: center;
+}
+
+/* ── Formulário de tarefa ── */
+.tarefa-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tarefa-form-linha {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 14px;
+}
+
+.tarefa-form-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.tarefa-form-campo > label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.tarefa-form-campo .form-input,
+.tarefa-form-campo .form-select {
+  flex: none;
+  width: 100%;
+}
+
+.tarefa-form-campo textarea {
+  resize: vertical;
+  font-family: inherit;
+  line-height: 1.5;
+}
+
+.tarefa-form-ajuda {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+/* Seletor de responsáveis */
+.seletor-pessoas {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.seletor-pessoas-escolhidos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.seletor-pessoas-ficha {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px 3px 3px;
+  border-radius: 999px;
+  background: var(--brand-gold-soft);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.seletor-pessoas-ficha button {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.seletor-pessoas-ficha button:hover {
+  background: var(--bg-primary);
+  color: var(--action-danger);
+}
+
+.seletor-pessoas-busca {
+  position: relative;
+}
+
+.seletor-pessoas-busca .form-input {
+  width: 100%;
+}
+
+.seletor-pessoas-lista {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 10;
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  max-height: 280px;
+  overflow-y: auto;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-primary);
+  box-shadow: var(--box-shadow);
+}
+
+.seletor-pessoas-opcao {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.seletor-pessoas-opcao--ativa {
+  background: var(--brand-gold-soft);
+}
+
+.seletor-pessoas-opcao-texto {
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+  min-width: 0;
+}
+
+.seletor-pessoas-opcao-texto small {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+/* ── Etapas ── */
+.modal-content.etapas-modal {
+  max-width: 620px;
+}
+
+.etapas-ajuda {
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.etapas-lista {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.etapas-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.etapas-ordem {
+  display: flex;
+  flex-direction: column;
+}
+
+.etapas-ordem button {
+  width: 26px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.etapas-ordem button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.etapas-cor {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: none;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.etapas-nome {
+  flex: 1;
+  min-width: 0;
+}
+
+.etapas-final {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.etapas-final input {
+  accent-color: var(--brand-gold);
+}
+
+.etapas-salvar {
+  flex-shrink: 0;
+}
+
+.etapas-nova {
+  display: flex;
+  gap: 8px;
+}
+
+.etapas-nova .form-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.etapas-destino {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+/* ── Celular ── */
+@media (max-width: 860px) {
+  .tarefa-corpo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tarefa-lateral {
+    order: -1;
+  }
+}
+
+@media (max-width: 600px) {
+  .tcoluna {
+    flex-basis: 82vw;
+  }
+
+  .minha-tarefa {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .minha-tarefa-metas {
+    flex-wrap: wrap;
+  }
+
+  .tarefa-titulo {
+    font-size: 19px;
+  }
+
+  .etapas-final {
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tarefa-progresso-barra {
+    transition: none;
+  }
+
+  .tcard--erguido {
+    transform: none;
+  }
+}

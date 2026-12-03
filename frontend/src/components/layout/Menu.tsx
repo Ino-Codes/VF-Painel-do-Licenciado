@@ -15,7 +15,7 @@ import { MOLA } from "../../utils/animacao.ts";
 
 import { HiOutlineUserCircle, HiOutlineBell } from "react-icons/hi";
 import { FaLock } from "react-icons/fa6";
-import { FaUsers, FaFolderOpen } from "react-icons/fa";
+import { FaUsers, FaFolderOpen, FaUserTie } from "react-icons/fa";
 
 interface Notification {
   id: number;
@@ -27,6 +27,9 @@ interface Notification {
 
 // Telas do hub Admin (RH foi consolidado aqui). O item de menu aparece para
 // quem tem o `.view`/`.manage` de qualquer card exibido em AdminGestao.
+// Telas do hub Diretoria.
+const DIRETORIA_SCREENS = ["tarefas_ceo.view"];
+
 const ADMIN_SCREENS = [
   "users.view",
   "groups.view",
@@ -202,6 +205,18 @@ const Menu: React.FC = () => {
           >
             <FaUsers />
             Área Interna
+          </NavLink>
+        )}
+
+        {/* Diretoria: telas da Diretoria (hoje, Tarefas CEO). */}
+        {hasAnyPermission(DIRETORIA_SCREENS) && (
+          <NavLink
+            to="/diretoria"
+            className="menu-item dropdown-trigger"
+            onClick={() => setIsMenuOpen(false)}
+          >
+            <FaUserTie />
+            Diretoria
           </NavLink>
         )}
 

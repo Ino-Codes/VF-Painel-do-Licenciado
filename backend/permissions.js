@@ -37,6 +37,9 @@ const SCREENS = [
   { key: "social", label: "Social Media", manage: true, category: "Conteúdo" },
   { key: "faq", label: "FAQ", manage: true, category: "Conteúdo" },
 
+  // Diretoria
+  { key: "tarefas_ceo", label: "Tarefas CEO", manage: true, category: "Diretoria" },
+
   // Base (todo grupo por padrão)
   { key: "home", label: "Home", manage: false, category: "Base" },
   { key: "content_hub", label: "Conteúdos", manage: false, category: "Base" },

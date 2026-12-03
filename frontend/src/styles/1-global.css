@@ -60,6 +60,13 @@
   --arquivo-imagem: #8e44ad;
   --arquivo-zip: #7a6337;
   --arquivo-video: #0e7490;
+
+  /* Prioridade e prazo das Tarefas CEO. */
+  --prioridade-baixa: #6c757d;
+  --prioridade-media: #2b579a;
+  --prioridade-alta: #b7791f;
+  --prioridade-urgente: #c0392b;
+  --prazo-proximo: #b7791f;
   --glass-surface: linear-gradient(127deg, #ffffff, #f6f6f8);
   /* Versão chapada da superfície (o meio do gradiente acima). Um gradiente é
      pintado no box de cada elemento, então cards de larguras diferentes lado a
@@ -162,6 +169,12 @@ body.dark-theme {
   --arquivo-imagem: #c39be0;
   --arquivo-zip: #d9bf8a;
   --arquivo-video: #5cc6dd;
+
+  --prioridade-baixa: #a8a29a;
+  --prioridade-media: #7aa7ea;
+  --prioridade-alta: #e0b354;
+  --prioridade-urgente: #ef7a6c;
+  --prazo-proximo: #e0b354;
   --glass-surface: linear-gradient(
     127deg,
     rgba(255, 255, 255, 0.055),
