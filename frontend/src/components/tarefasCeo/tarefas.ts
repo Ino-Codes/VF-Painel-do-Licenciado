@@ -43,6 +43,8 @@ export interface CardTarefa {
   checklist_total: number;
   checklist_feitos: number;
   anexos_total: number;
+  /** Apelido ou nome de quem delegou. */
+  criador_nome?: string | null;
 }
 
 export interface ItemChecklist {

@@ -311,9 +311,8 @@
   padding: 0 20px 24px;
 }
 
-/* Linhas de lista (arquivadas e Minhas Tarefas) */
-.tarefas-lista,
-.minhas-tarefas-lista {
+/* Linhas de lista (arquivadas) */
+.tarefas-lista {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -322,8 +321,7 @@
   gap: 8px;
 }
 
-.tarefas-lista-item,
-.minha-tarefa {
+.tarefas-lista-item {
   width: 100%;
   display: flex;
   align-items: center;
@@ -340,13 +338,11 @@
   cursor: pointer;
 }
 
-.tarefas-lista-item:hover,
-.minha-tarefa:hover {
+.tarefas-lista-item:hover {
   border-color: var(--brand-gold);
 }
 
-.tarefas-lista-texto,
-.minha-tarefa-texto {
+.tarefas-lista-texto {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -358,63 +354,205 @@
   color: var(--text-secondary);
 }
 
-/* ── Minhas Tarefas ── */
-.minhas-tarefas-intro {
-  margin: -8px 20px 18px;
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--text-secondary);
-}
-
+/* ── Minhas Tarefas ──
+   Resumo que também filtra (Em aberto, Atrasadas, Concluídas) e grade de
+   cards no mesmo desenho do quadro (.ticket-card). */
 .minhas-tarefas-conteudo {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
   padding: 0 20px 24px;
 }
 
-.minhas-tarefas-grupo + .minhas-tarefas-grupo {
-  margin-top: 26px;
+.minhas-resumo {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
 }
 
-.minhas-tarefas-grupo h2 {
+.minhas-resumo-item {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 0 0 10px;
-  font-size: 15px;
-  font-weight: 700;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+  background: var(--bg-primary);
+  box-shadow: var(--glass-shadow);
   color: var(--text-primary);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
 }
 
-.minhas-tarefas-grupo h2 span {
-  font-size: 12px;
-  font-weight: 700;
-  min-width: 26px;
-  text-align: center;
-  border-radius: 999px;
-  padding: 2px 9px;
+.minhas-resumo-item:hover {
+  transform: translateY(-1px);
+  border-color: var(--border-strong);
+}
+
+.minhas-resumo-item:focus-visible {
+  outline: 2px solid var(--brand-gold);
+  outline-offset: 2px;
+}
+
+.minhas-resumo-item--ativo,
+.minhas-resumo-item--ativo:hover {
+  border-color: var(--brand-gold);
+  box-shadow:
+    0 0 0 1px var(--brand-gold),
+    var(--glass-shadow);
+}
+
+.minhas-resumo-icone {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: var(--brand-gold-soft);
+  color: var(--brand-gold-text);
+  font-size: 18px;
+}
+
+.minhas-resumo-item--concluidas .minhas-resumo-icone {
+  background: color-mix(in srgb, var(--status-success) 14%, transparent);
+  color: var(--status-success);
+}
+
+.minhas-resumo-item--atrasadas .minhas-resumo-icone {
   background: var(--bg-secondary);
   color: var(--text-secondary);
 }
 
-.minha-tarefa--atrasada {
-  border-color: color-mix(in srgb, var(--action-danger) 40%, var(--glass-border));
+.minhas-resumo-item--alerta .minhas-resumo-icone {
+  background: color-mix(in srgb, var(--action-danger) 14%, transparent);
+  color: var(--action-danger);
 }
 
-.minha-tarefa-selos {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+.minhas-resumo-item--alerta strong {
+  color: var(--action-danger);
 }
 
-.minha-tarefa-texto strong {
-  font-size: 15px;
-  overflow-wrap: break-word;
-}
-
-.minha-tarefa-metas {
+.minhas-resumo-texto {
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
+}
+
+.minhas-resumo-texto strong {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.minhas-resumo-texto > span {
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.minhas-resumo-texto small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.minhas-grade {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+
+.minha-item {
+  display: flex;
+  min-width: 0;
+}
+
+.minha-cartao {
+  height: 100%;
+}
+
+.minha-cartao-etapa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 12px 10px;
+}
+
+.minha-cartao-checklist {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px 12px;
+}
+
+.minha-cartao-checklist .tarefa-progresso {
+  flex: 1;
+  margin: 0;
+}
+
+.minha-cartao-checklist-texto {
+  font-size: 12px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.minha-cartao-quem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.minha-cartao-quem svg {
   flex-shrink: 0;
+}
+
+.tarefa-prazo--concluida {
+  color: var(--status-success);
+}
+
+.minhas-vazio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 48px 16px;
+  border: 1px dashed var(--border-color);
+  border-radius: 14px;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.minhas-vazio svg {
+  font-size: 28px;
+  color: var(--status-success);
+}
+
+.minhas-vazio p {
+  margin: 0;
+  font-size: 14px;
 }
 
 /* ── Janela da tarefa ──
@@ -748,19 +886,91 @@
   gap: 6px;
 }
 
+/* Campo de comentário: a moldura fica no contêiner; dentro dele, o textarea
+   (transparente) por cima da cópia que pinta as menções. Os dois precisam
+   ter exatamente as mesmas medidas de texto para o destaque cair no lugar. */
 .tarefa-novo-comentario-campo {
   position: relative;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-secondary);
+  transition: border-color 0.15s ease;
 }
 
-.tarefa-novo-comentario textarea {
-  width: 100%;
-  resize: vertical;
-  font-family: inherit;
-  line-height: 1.5;
-}
-
-.tarefa-novo-comentario--interno textarea {
+.tarefa-novo-comentario-campo:focus-within,
+.tarefa-novo-comentario--interno .tarefa-novo-comentario-campo {
   border-color: var(--brand-gold);
+}
+
+.tarefa-mencao-espelho,
+.tarefa-mencao-campo {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 10px 12px;
+  border: 0;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: normal;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: normal;
+  tab-size: 4;
+  scrollbar-gutter: stable;
+}
+
+.tarefa-mencao-espelho {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: transparent;
+  pointer-events: none;
+}
+
+/* Na cópia, a menção não pode mudar a largura das letras (nem negrito nem
+   espaço extra), senão o fundo sai do lugar. */
+.tarefa-mencao-espelho .tarefa-mencao {
+  padding: 0;
+  color: transparent;
+  font-weight: inherit;
+}
+
+.tarefa-mencao-campo {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 86px;
+  resize: vertical;
+  overflow-y: auto;
+  background: transparent;
+  color: var(--text-primary);
+  outline: none;
+}
+
+.tarefa-mencao-campo::placeholder {
+  color: var(--text-secondary);
+}
+
+/* Menção: fundo dourado claro, no campo e nos comentários enviados. */
+.tarefa-mencao {
+  border-radius: 4px;
+  padding: 0 2px;
+  background: color-mix(in srgb, var(--brand-gold) 24%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--brand-gold) 35%, transparent);
+  color: var(--brand-gold-text);
+  font-weight: 600;
+}
+
+.tarefa-mencao-aviso {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tarefa-novo-comentario-rodape small.tarefa-mencao-aviso {
+  color: var(--brand-gold-text);
+  font-weight: 600;
 }
 
 .tarefa-novo-comentario-rodape {
@@ -1135,97 +1345,322 @@
 
 /* ── Etapas ── */
 .modal-content.etapas-modal {
-  max-width: 620px;
+  max-width: 680px;
 }
 
 .etapas-ajuda {
-  margin: 0 0 14px;
+  margin: 0 0 18px;
   font-size: 13px;
+  line-height: 1.55;
   color: var(--text-secondary);
 }
 
 .etapas-lista {
   list-style: none;
-  margin: 0 0 14px;
+  margin: 0 0 10px;
   padding: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.etapas-item {
+/* Cada etapa é um cartão; o nome parece texto até receber o mouse/foco. */
+.etapa-linha {
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--bg-primary);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.etapa-linha:hover {
+  border-color: var(--border-strong);
+}
+
+.etapa-linha--arrastando {
+  position: relative;
+  z-index: 2;
+  border-color: var(--brand-gold);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
+}
+
+.etapa-linha--excluindo {
+  border-color: color-mix(in srgb, var(--action-danger) 50%, var(--border-color));
+}
+
+.etapa-linha-principal {
   display: flex;
   align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 4px;
+}
+
+.etapa-alca {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-secondary);
+  cursor: grab;
+  touch-action: none;
+  flex-shrink: 0;
+}
+
+/* Dois ícones de três pontos lado a lado formam a alça (⋮⋮). */
+.etapa-alca svg + svg {
+  margin-left: -10px;
+}
+
+.etapa-alca:hover {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+.etapa-alca:active {
+  cursor: grabbing;
+}
+
+.etapa-alca:focus-visible,
+.etapa-cor-botao:focus-visible,
+.etapa-final:focus-visible {
+  outline: 2px solid var(--brand-gold);
+  outline-offset: 2px;
+}
+
+/* Cor */
+.etapa-cor {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.etapa-cor-botao {
+  display: block;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 3px solid var(--bg-primary);
+  border-radius: 50%;
+  background: var(--etapa-cor);
+  box-shadow: 0 0 0 1px var(--border-color);
+  cursor: pointer;
+  transition: box-shadow 0.15s ease;
+}
+
+.etapa-cor-botao:hover {
+  box-shadow: 0 0 0 2px var(--etapa-cor);
+}
+
+.etapa-cor-paleta {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: -8px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--bg-primary);
+  box-shadow: var(--box-shadow);
+}
+
+.etapa-cor-opcoes {
+  display: grid;
+  grid-template-columns: repeat(4, 28px);
   gap: 8px;
 }
 
-.etapas-ordem {
-  display: flex;
-  flex-direction: column;
-}
-
-.etapas-ordem button {
-  width: 26px;
-  height: 20px;
+.etapa-cor-opcao {
+  width: 28px;
+  height: 28px;
   display: grid;
   place-items: center;
+  padding: 0;
   border: 0;
-  background: none;
+  border-radius: 50%;
+  background: var(--etapa-cor);
+  color: #fff;
+  font-size: 14px;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.etapa-cor-opcao:hover {
+  transform: scale(1.1);
+}
+
+.etapa-cor-opcao[aria-pressed="true"] {
+  box-shadow:
+    0 0 0 2px var(--bg-primary),
+    0 0 0 4px var(--etapa-cor);
+}
+
+.etapa-cor-livre {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
   color: var(--text-secondary);
   cursor: pointer;
 }
 
-.etapas-ordem button:disabled {
-  opacity: 0.3;
+.etapa-cor-livre input {
+  width: 28px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+
+/* Nome */
+.etapa-nome {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.etapa-nome:hover {
+  background: var(--bg-secondary);
+}
+
+.etapa-nome:focus {
+  outline: none;
+  border-color: var(--brand-gold);
+  background: var(--bg-secondary);
+}
+
+.etapa-total {
+  font-size: 12px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Final */
+.etapa-final {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px dashed var(--border-color);
+  border-radius: 999px;
+  background: none;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.etapa-final:hover {
+  border-color: var(--status-success);
+  color: var(--status-success);
+}
+
+.etapa-final--ativa,
+.etapa-final--ativa:hover {
+  border-style: solid;
+  border-color: transparent;
+  background: color-mix(in srgb, var(--status-success) 14%, transparent);
+  color: var(--status-success);
   cursor: default;
 }
 
-.etapas-cor {
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  background: none;
-  cursor: pointer;
-  flex-shrink: 0;
+/* Exclusão confirmada na própria linha */
+.etapa-excluir {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--border-color);
+  font-size: 13px;
+  color: var(--text-primary);
 }
 
-.etapas-nome {
-  flex: 1;
+.etapa-excluir .form-select {
+  flex: 1 1 180px;
   min-width: 0;
 }
 
-.etapas-final {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 13px;
-  color: var(--text-secondary);
-  white-space: nowrap;
-}
-
-.etapas-final input {
-  accent-color: var(--brand-gold);
-}
-
-.etapas-salvar {
-  flex-shrink: 0;
-}
-
-.etapas-nova {
+.etapa-excluir-acoes {
   display: flex;
   gap: 8px;
+  margin-left: auto;
 }
 
-.etapas-nova .form-input {
+.etapa-excluir-acoes button {
+  padding: 8px 14px;
+  font-size: 13px;
+}
+
+.etapa-excluir-acoes .form-button-delete:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Nova etapa */
+.etapa-nova {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 14px;
+  border: 1px dashed var(--border-color);
+  border-radius: 12px;
+}
+
+.etapa-nova:focus-within {
+  border-style: solid;
+  border-color: var(--brand-gold);
+}
+
+.etapa-nova-icone {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+
+.etapa-nova-campo {
   flex: 1;
   min-width: 0;
+  height: 40px;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 14px;
+  outline: none;
 }
 
-.etapas-destino {
-  width: 100%;
-  margin-bottom: 8px;
+.form-button.etapa-nova-botao {
+  padding: 8px 14px;
+  font-size: 13px;
 }
 
 /* ── Celular ── */
@@ -1276,12 +1711,48 @@
 }
 
 @media (max-width: 768px) {
-  .minhas-tarefas-intro {
-    margin: 0 0 16px;
-  }
-
   .minhas-tarefas-conteudo {
     padding: 0 0 24px;
+  }
+
+  /* Resumo: três blocos compactos lado a lado. */
+  .minhas-resumo {
+    gap: 8px;
+  }
+
+  .minhas-resumo-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 12px;
+  }
+
+  .minhas-resumo-icone {
+    width: 32px;
+    height: 32px;
+    font-size: 15px;
+  }
+
+  .minhas-resumo-texto {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .minhas-resumo-texto strong {
+    font-size: 22px;
+  }
+
+  .minhas-resumo-texto > span {
+    font-size: 12.5px;
+  }
+
+  .minhas-resumo-texto small {
+    display: none;
+  }
+
+  .minhas-grade {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   /* "Nova tarefa" ocupa a linha; os outros botões dividem a de baixo. */
@@ -1316,17 +1787,28 @@
 }
 
 @media (max-width: 600px) {
-  .minha-tarefa {
-    flex-direction: column;
-    align-items: flex-start;
+  /* Etapas: o total de tarefas sai; o botão "Final" vira só o ícone. */
+  .etapa-total {
+    display: none;
   }
 
-  .minha-tarefa-metas {
-    flex-wrap: wrap;
+  .etapa-linha-principal {
+    gap: 6px;
   }
 
-  .etapas-final {
-    font-size: 12px;
+  /* Só a bandeira (verde na etapa final), para sobrar espaço ao nome. */
+  .etapa-final {
+    width: 30px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .etapa-final-texto {
+    display: none;
+  }
+
+  .etapa-nome {
+    padding: 0 6px;
   }
 }
 
@@ -1341,8 +1823,7 @@
 }
 
 /* Número da tarefa ao lado do título nas listas. */
-.tarefas-lista-texto .ticket-card-id,
-.minha-tarefa-texto .ticket-card-id {
+.tarefas-lista-texto .ticket-card-id {
   display: inline;
   font-weight: 400;
 }

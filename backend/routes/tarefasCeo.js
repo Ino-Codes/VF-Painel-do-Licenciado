@@ -8,17 +8,24 @@
 //
 // Comentários internos (interno = true) só aparecem para quem vê o quadro.
 //
-// Avisos (sino + e-mail):
+// Avisos (sino + e-mail + WhatsApp):
 //   • responsável: atribuído ao card, prazo alterado, card concluído
 //     (entrou na etapa final) e card arquivado — não a cada movimentação;
 //   • quem criou o card: comentário do responsável, conclusão sinalizada e
 //     prazo vencido (checagem de hora em hora);
 //   • menção (@) num comentário avisa a pessoa mencionada.
+//
+// WhatsApp (Zenvia): vai para quem tem telefone no cadastro. Mensagem que
+// parte da empresa só é entregue fora da janela de 24h se for TEMPLATE
+// aprovado pela Meta; por isso, com ZENVIA_TEMPLATE_TAREFA_AVISO configurado,
+// o aviso sai pelo template (campos nome, aviso e link); sem ele, tenta texto
+// livre, que só chega a quem falou com o número da empresa nas últimas 24h.
 // ═══════════════════════════════════════════════════════════════════════════
 
 const express = require("express");
 const { isLoggedIn, checkPermission } = require("../middleware/auth.js");
-const { montarEmail, escaparHtml } = require("../emailLayout.js");
+const { montarEmail, escaparHtml, FRONTEND_URL } = require("../emailLayout.js");
+const whatsapp = require("../whatsappSender.js");
 
 const VER = "tarefas_ceo.view";
 const GERIR = "tarefas_ceo.manage";
@@ -58,7 +65,8 @@ const COLUNAS_CARD = `
   ), '[]'::json) AS responsaveis,
   (SELECT COUNT(*)::int FROM tarefas_ceo_checklist k WHERE k.card_id = c.id) AS checklist_total,
   (SELECT COUNT(*)::int FROM tarefas_ceo_checklist k WHERE k.card_id = c.id AND k.feito) AS checklist_feitos,
-  (SELECT COUNT(*)::int FROM tarefas_ceo_anexos a WHERE a.card_id = c.id) AS anexos_total
+  (SELECT COUNT(*)::int FROM tarefas_ceo_anexos a WHERE a.card_id = c.id) AS anexos_total,
+  (SELECT COALESCE(NULLIF(u.nickname, ''), u.nome) FROM users u WHERE u.id = c.criado_por) AS criador_nome
 `;
 
 module.exports = function (pool, cloudinary, upload, resend, logActivity) {
@@ -72,18 +80,34 @@ module.exports = function (pool, cloudinary, upload, resend, logActivity) {
 
   const texto = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
-  // ─── Avisos: sino + e-mail ────────────────────────────────────────────────
+  // ─── Avisos: sino + e-mail + WhatsApp ─────────────────────────────────────
+
+  /** Aviso no WhatsApp: template aprovado, se houver; senão, texto livre. */
+  async function avisarNoWhatsapp(pessoa, mensagem, caminho) {
+    if (!whatsapp.isConfigured()) return;
+    const para = whatsapp.toZenviaNumber(pessoa.telefone);
+    if (!para) return;
+    const nome = String(pessoa.nickname || pessoa.nome || "").trim().split(/\s+/)[0] || "colaborador";
+    const link = `${FRONTEND_URL}${caminho}`;
+    const templateId = process.env.ZENVIA_TEMPLATE_TAREFA_AVISO;
+    if (templateId) {
+      // Os campos precisam ter exatamente os nomes das variáveis do template.
+      await whatsapp.sendTemplate(para, templateId, { nome, aviso: mensagem, link });
+      return;
+    }
+    await whatsapp.sendText(para, `Olá, ${nome}!\n\n📋 ${mensagem}\n\nAbrir no Painel: ${link}`);
+  }
 
   /**
-   * Avisa pessoas no sino e por e-mail. Nunca avisa quem fez a ação. Falha
-   * no aviso não desfaz a ação (só registra no console).
+   * Avisa pessoas no sino, por e-mail e no WhatsApp. Nunca avisa quem fez a
+   * ação. Falha no aviso não desfaz a ação (só registra no console).
    */
   async function avisar(req, ids, { mensagem, link, assunto, titulo, corpoHtml, botao }) {
     const alvo = [...new Set((ids || []).filter((id) => id && id !== req.user.id))];
     if (alvo.length === 0) return;
     try {
       const pessoas = await pool.query(
-        "SELECT id, email, nome, nickname FROM users WHERE id = ANY($1::int[])",
+        "SELECT id, email, nome, nickname, telefone FROM users WHERE id = ANY($1::int[])",
         [alvo],
       );
       for (const p of pessoas.rows) {
@@ -110,6 +134,9 @@ module.exports = function (pool, cloudinary, upload, resend, logActivity) {
             })
             .catch((e) => console.warn("[tarefas-ceo] falha no e-mail:", e.message));
         }
+        avisarNoWhatsapp(p, mensagem, caminho).catch((e) =>
+          console.warn("[tarefas-ceo] falha no WhatsApp:", e.message),
+        );
       }
     } catch (e) {
       console.warn("[tarefas-ceo] falha ao avisar:", e.message);

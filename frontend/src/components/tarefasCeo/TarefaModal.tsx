@@ -3,6 +3,7 @@ import toast from "react-hot-toast";
 import {
   FiActivity,
   FiArchive,
+  FiBell,
   FiCalendar,
   FiCheck,
   FiCheckCircle,
@@ -64,6 +65,29 @@ const comLinks = (texto: string) =>
       <React.Fragment key={i}>{parte}</React.Fragment>
     ),
   );
+
+const escaparRegex = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * Separa as menções (@Nome de quem participa da tarefa) do resto do texto e
+ * as destaca. `links` liga os links clicáveis (comentários já enviados); no
+ * campo de digitação fica desligado, porque ali é só o desenho por trás.
+ */
+const comMencoes = (texto: string, nomes: string[], links = true): React.ReactNode[] => {
+  const validos = Array.from(new Set(nomes.filter(Boolean))).sort((a, b) => b.length - a.length);
+  const resto = (t: string, k: string) => (links ? <React.Fragment key={k}>{comLinks(t)}</React.Fragment> : t);
+  if (validos.length === 0) return [resto(texto, "t")];
+  const re = new RegExp(`(@(?:${validos.map(escaparRegex).join("|")}))(?![\\p{L}])`, "gu");
+  return texto.split(re).map((parte, i) =>
+    i % 2 === 1 ? (
+      <mark key={i} className="tarefa-mencao">
+        {parte}
+      </mark>
+    ) : (
+      resto(parte, String(i))
+    ),
+  );
+};
 
 // Detalhe de uma tarefa. Serve ao CEO (quadro) e ao responsável (Minhas
 // Tarefas): o que aparece depende das permissões que a API devolve.
@@ -483,7 +507,12 @@ const TarefaModal: React.FC<Props> = ({ id, onClose, onMudou, etapas, pessoas = 
                     </>
                   )}
                 </p>
-                <ListaDeComentarios comentarios={comentarios} meuId={user?.id} interno={aba === "interno"} />
+                <ListaDeComentarios
+                  comentarios={comentarios}
+                  meuId={user?.id}
+                  interno={aba === "interno"}
+                  nomes={[t.criador, ...t.responsaveis].filter((x): x is Pessoa => !!x).map(nomeCurto)}
+                />
                 {podeParticipar && !arquivada && (
                   <NovoComentario
                     // Rascunho separado por aba: o que foi escrito para a
@@ -703,11 +732,13 @@ const TarefaModal: React.FC<Props> = ({ id, onClose, onMudou, etapas, pessoas = 
 
 // ─── Comentários ──────────────────────────────────────────────────────────────
 
-const ListaDeComentarios: React.FC<{ comentarios: Comentario[]; meuId?: number; interno?: boolean }> = ({
-  comentarios,
-  meuId,
-  interno,
-}) => {
+const ListaDeComentarios: React.FC<{
+  comentarios: Comentario[];
+  meuId?: number;
+  interno?: boolean;
+  /** Nomes que viram destaque quando aparecem como @Nome. */
+  nomes: string[];
+}> = ({ comentarios, meuId, interno, nomes }) => {
   // Rola só a lista (não a janela) até o comentário mais recente.
   const lista = useRef<HTMLUListElement>(null);
   useEffect(() => {
@@ -733,7 +764,7 @@ const ListaDeComentarios: React.FC<{ comentarios: Comentario[]; meuId?: number; 
               <strong>{c.autor_nome || "Alguém"}</strong>
               <time dateTime={c.created_at}>{quando(c.created_at)}</time>
             </div>
-            <p>{comLinks(c.texto)}</p>
+            <p>{comMencoes(c.texto, nomes)}</p>
           </div>
         </li>
       ))}
@@ -756,6 +787,10 @@ const NovoComentario: React.FC<NovoComentarioProps> = ({ cardId, interno, partic
   const [busca, setBusca] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const campo = useRef<HTMLTextAreaElement>(null);
+  const espelho = useRef<HTMLDivElement>(null);
+
+  // Menções que continuam no texto (escolhidas na lista e não apagadas).
+  const ativas = mencoes.filter((p) => texto.includes(`@${nomeCurto(p)}`));
 
   const sugestoes = useMemo(() => {
     if (busca === null) return [];
@@ -793,7 +828,7 @@ const NovoComentario: React.FC<NovoComentarioProps> = ({ cardId, interno, partic
       const r = await api.post(`/api/tarefas-ceo/cards/${cardId}/comentarios`, {
         texto: limpo,
         interno,
-        mencoes: mencoes.filter((p) => limpo.includes(`@${nomeCurto(p)}`)).map((p) => p.id),
+        mencoes: ativas.filter((p) => limpo.includes(`@${nomeCurto(p)}`)).map((p) => p.id),
       });
       onEnviado(r.data);
       setTexto("");
@@ -808,9 +843,15 @@ const NovoComentario: React.FC<NovoComentarioProps> = ({ cardId, interno, partic
   return (
     <form className={`tarefa-novo-comentario${interno ? " tarefa-novo-comentario--interno" : ""}`} onSubmit={enviar}>
       <div className="tarefa-novo-comentario-campo">
+        {/* O textarea não pinta trechos do texto. Por trás dele, uma cópia
+            com as mesmas medidas desenha o fundo dourado das menções; as
+            letras da cópia são transparentes, então só o fundo aparece. */}
+        <div ref={espelho} className="tarefa-mencao-espelho" aria-hidden="true">
+          {comMencoes(texto, ativas.map(nomeCurto), false)}{" "}
+        </div>
         <textarea
           ref={campo}
-          className="form-input"
+          className="tarefa-mencao-campo"
           rows={3}
           maxLength={5000}
           placeholder={
@@ -819,6 +860,9 @@ const NovoComentario: React.FC<NovoComentarioProps> = ({ cardId, interno, partic
           aria-label={interno ? "Nova nota interna" : "Novo comentário"}
           value={texto}
           onChange={aoDigitar}
+          onScroll={(e) => {
+            if (espelho.current) espelho.current.scrollTop = e.currentTarget.scrollTop;
+          }}
           onKeyDown={(e) => {
             if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) enviar();
             if (e.key === "Escape" && busca !== null) {
@@ -847,7 +891,14 @@ const NovoComentario: React.FC<NovoComentarioProps> = ({ cardId, interno, partic
         )}
       </div>
       <div className="tarefa-novo-comentario-rodape">
-        <small>Ctrl+Enter envia</small>
+        {ativas.length > 0 ? (
+          <small className="tarefa-mencao-aviso">
+            <FiBell aria-hidden="true" />
+            {ativas.map(nomeCurto).join(", ")} {ativas.length === 1 ? "será avisado(a)" : "serão avisados"}
+          </small>
+        ) : (
+          <small>Ctrl+Enter envia</small>
+        )}
         <button type="submit" className="form-button" disabled={!texto.trim() || enviando}>
           {enviando ? "Enviando..." : interno ? "Salvar nota" : "Comentar"}
         </button>
