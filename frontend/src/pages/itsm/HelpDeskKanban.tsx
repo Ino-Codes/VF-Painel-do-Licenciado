@@ -11,6 +11,8 @@ import {
   FiLock,
   FiPauseCircle,
   FiRotateCcw,
+  FiCopy,
+  FiCheck,
 } from "react-icons/fi";
 import { IoCloseSharp } from "react-icons/io5";
 import { MdRefresh } from "react-icons/md";
@@ -233,6 +235,27 @@ const TicketKanbanPage: React.FC = () => {
   const [assumindo, setAssumindo] = useState(false);
   const [confirmarAssumir, setConfirmarAssumir] = useState(false);
   const [motivoAssumir, setMotivoAssumir] = useState("");
+  // Mostra o "copiado" no botão por um instante.
+  const [copiado, setCopiado] = useState(false);
+
+  useEffect(() => {
+    if (!copiado) return;
+    const t = setTimeout(() => setCopiado(false), 1800);
+    return () => clearTimeout(t);
+  }, [copiado]);
+
+  // Copia "#241 - Título" para colar no WhatsApp ou no e-mail.
+  const copiarReferencia = async () => {
+    if (!detailTicket) return;
+    const referencia = `#${detailTicket.id} - ${detailTicket.title}`;
+    try {
+      await navigator.clipboard.writeText(referencia);
+      setCopiado(true);
+      toast.success("Código e título copiados.");
+    } catch {
+      toast.error("Não foi possível copiar.");
+    }
+  };
 
   const fetchTickets = async () => {
     try {
@@ -293,6 +316,7 @@ const TicketKanbanPage: React.FC = () => {
     setConfirmarAssumir(false);
     setMotivoAssumir("");
     setVersaoLinha(0);
+    setCopiado(false);
   };
 
   // Aplica o ticket atualizado tanto no board quanto no modal aberto.
@@ -609,6 +633,15 @@ const TicketKanbanPage: React.FC = () => {
                     {detailType.label}
                   </span>
                   <span className="ticket-modal-id">#{detailTicket.id}</span>
+                  <button
+                    type="button"
+                    className={`ticket-modal-copiar${copiado ? " ticket-modal-copiar--ok" : ""}`}
+                    onClick={copiarReferencia}
+                    title="Copiar código e título"
+                    aria-label={copiado ? "Copiado" : "Copiar código e título do chamado"}
+                  >
+                    {copiado ? <FiCheck aria-hidden="true" /> : <FiCopy aria-hidden="true" />}
+                  </button>
                 </div>
                 <button
                   className="modal-close-button"
